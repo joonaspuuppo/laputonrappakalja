@@ -17,7 +17,8 @@ function setup(names: string[], settings: Partial<RoomSettings> = {}) {
 function writeRound(room: Room, hamy: string, submissions: Record<string, string>, hamyFakeText = "") {
   room.apply(hamy, { type: "startRound" })
   for (const [id, text] of Object.entries(submissions)) room.apply(id, { type: "submit", text })
-  room.apply(hamy, { type: "closeSubmissions", correctText: "oikea", hamyFakeText })
+  room.apply(hamy, { type: "submitHamy", correctText: "oikea", hamyFakeText })
+  room.apply(hamy, { type: "closeSubmissions" })
 }
 
 const explanationBy = (room: Room, hamy: string, authorId: string, kind = "player") =>
@@ -81,6 +82,21 @@ describe("Room", () => {
     expect(v.lastResult?.cancelled).toBe(true)
   })
 
+  it("requires the hämy to save the correct explanation before closing, and allows editing it", () => {
+    const { room, ids } = setup(["H", "A"])
+    room.apply(ids.H, { type: "startRound" })
+    expect(() => room.apply(ids.H, { type: "closeSubmissions" })).toThrow(GameError)
+    expect(() => room.apply(ids.A, { type: "submitHamy", correctText: "x", hamyFakeText: "" })).toThrow(GameError)
+    room.apply(ids.H, { type: "submitHamy", correctText: "eka", hamyFakeText: "ignored without setting" })
+    room.apply(ids.H, { type: "submitHamy", correctText: "toka", hamyFakeText: "" })
+    expect(room.view(ids.H).hamy!.correctText).toBe("toka")
+    expect(room.view(ids.H).hamy!.hamyFakeText).toBeNull()
+    // Explainers never see it.
+    expect(room.view(ids.A).hamy).toBeNull()
+    room.apply(ids.H, { type: "closeSubmissions" })
+    expect(room.view(ids.H).hamy!.explanations.find((e) => e.kind === "correct")!.text).toBe("toka")
+  })
+
   it("shows authors without scoring and ends the round without points", () => {
     const { room, ids } = setup(["H", "A"], { scoring: false })
     writeRound(room, ids.H, { [ids.A]: "selitys" })
@@ -105,7 +121,8 @@ describe("Room", () => {
     expect(result.notice).toContain("pisteenlasku pois")
     expect(room.view(ids.H).roundSettings?.scoring).toBe(true)
     room.apply(ids.A, { type: "submit", text: "x" })
-    room.apply(ids.H, { type: "closeSubmissions", correctText: "oikea", hamyFakeText: "" })
+    room.apply(ids.H, { type: "submitHamy", correctText: "oikea", hamyFakeText: "" })
+    room.apply(ids.H, { type: "closeSubmissions" })
     expect(room.view(ids.H).phase).toBe("checking")
   })
 

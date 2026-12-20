@@ -77,10 +77,11 @@ class Table {
   close(correctWriters: string[] = []) {
     const settings = this.room.view(this.hamy).roundSettings!
     this.do(this.hamy, {
-      type: "closeSubmissions",
+      type: "submitHamy",
       correctText: CORRECT[this.round % CORRECT.length],
       hamyFakeText: settings.hamyFake ? "Hämyn oma huijaus: suomalainen saunavihta" : "",
     })
+    this.do(this.hamy, { type: "closeSubmissions" })
     for (const id of correctWriters) this.do(this.hamy, { type: "toggleCorrect", explanationId: this.explanationId(id)! })
     return this
   }

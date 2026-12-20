@@ -33,6 +33,8 @@ interface Round {
   settings: RoomSettings
   roll: Roll
   submissions: Map<string, string>
+  correctText: string | null
+  hamyFakeText: string | null
   explanations: ExplanationView[]
   correctWriterIds: Set<string>
   readOrder: string[]
@@ -278,12 +280,22 @@ export class Room {
         return {}
       }
 
+      case "submitHamy": {
+        requirePhase("writing")
+        requireHamy()
+        const r = round()
+        r.correctText = cleanText(action.correctText, "Kirjoita oikea vastaus.")
+        r.hamyFakeText = r.settings.hamyFake ? cleanText(action.hamyFakeText, "", true) || null : null
+        return {}
+      }
+
       case "closeSubmissions": {
         requirePhase("writing")
         requireHamy()
         const r = round()
-        const correctText = cleanText(action.correctText, "Kirjoita oikea vastaus ennen kuin suljet selitykset.")
-        const hamyFakeText = r.settings.hamyFake ? cleanText(action.hamyFakeText, "", true) : ""
+        if (!r.correctText) throw new GameError("Tallenna oikea vastaus ennen kuin suljet selitykset.")
+        const correctText = r.correctText
+        const hamyFakeText = r.hamyFakeText
         const explanations: ExplanationView[] = [{ id: randomUUID(), kind: "correct", authorId: this.hamyId, text: correctText }]
         if (hamyFakeText) explanations.push({ id: randomUUID(), kind: "hamyFake", authorId: this.hamyId, text: hamyFakeText })
         for (const p of this.activePlayers()) {
@@ -498,6 +510,8 @@ export class Room {
       settings: { ...this.settings },
       roll: ROLLS[randomInt(ROLLS.length)],
       submissions: new Map(),
+      correctText: null,
+      hamyFakeText: null,
       explanations: [],
       correctWriterIds: new Set(),
       readOrder: [],
@@ -567,6 +581,8 @@ export class Room {
       hamy = {
         roll: r.roll,
         submittedIds: [...r.submissions.keys()],
+        correctText: r.correctText,
+        hamyFakeText: r.hamyFakeText,
         expectedIds: this.activePlayers()
           .filter((p) => p.id !== this.hamyId)
           .map((p) => p.id),

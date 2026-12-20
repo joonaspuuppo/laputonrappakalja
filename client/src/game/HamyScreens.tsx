@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { LIMITS, type ExplanationView, type RoomView } from "../../../shared/protocol"
 import { describeReason } from "../../../shared/scoring"
+import { useToast } from "../components/Toasts"
 import { drafts } from "../storage"
 import { nameOf, useAction } from "./util"
 
@@ -47,18 +48,35 @@ export function HamyIdle({ view }: { view: RoomView }) {
 
 export function HamyWriting({ view }: { view: RoomView }) {
   const act = useAction()
+  const toast = useToast()
   const h = view.hamy!
   const settings = view.roundSettings!
+  const saved = h.correctText !== null
   const correctKey = `${view.code}:${view.roundId}:correct`
   const fakeKey = `${view.code}:${view.roundId}:fake`
-  const [correct, setCorrect] = useState(() => drafts.get(correctKey))
-  const [fake, setFake] = useState(() => drafts.get(fakeKey))
+  const [editing, setEditing] = useState(!saved)
+  const [correct, setCorrect] = useState(() => h.correctText ?? drafts.get(correctKey))
+  const [fake, setFake] = useState(() => h.hamyFakeText ?? drafts.get(fakeKey))
+  const [busy, setBusy] = useState(false)
   const submitted = new Set(h.submittedIds)
   const missing = h.expectedIds.filter((id) => !submitted.has(id))
 
-  const close = async () => {
-    const ok = await act(
-      { type: "closeSubmissions", correctText: correct, hamyFakeText: settings.hamyFake ? fake : "" },
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    const ok = await act({ type: "submitHamy", correctText: correct, hamyFakeText: settings.hamyFake ? fake : "" })
+    setBusy(false)
+    if (ok) {
+      setEditing(false)
+      drafts.set(correctKey, "")
+      drafts.set(fakeKey, "")
+      toast("Oikea vastaus tallennettu!")
+    }
+  }
+
+  const close = () =>
+    act(
+      { type: "closeSubmissions" },
       missing.length > 0
         ? {
             message: `${missing.map((id) => nameOf(view, id)).join(", ")} ei ole vielä lähettänyt selitystä. Suljetaanko selitykset silti?`,
@@ -66,11 +84,6 @@ export function HamyWriting({ view }: { view: RoomView }) {
           }
         : undefined,
     )
-    if (ok) {
-      drafts.set(correctKey, "")
-      drafts.set(fakeKey, "")
-    }
-  }
 
   return (
     <section className="panel stack">
@@ -85,33 +98,66 @@ export function HamyWriting({ view }: { view: RoomView }) {
       </div>
       {h.roll === "?" && <p className="muted">Kysymysmerkki: valitse kortista vapaasti mikä tahansa sana.</p>}
 
-      <label className="field">
-        <span>Oikea vastaus omin sanoin</span>
-        <textarea
-          className="input"
-          rows={3}
-          value={correct}
-          maxLength={LIMITS.explanationLength}
-          onChange={(e) => {
-            setCorrect(e.target.value)
-            drafts.set(correctKey, e.target.value)
-          }}
-        />
-      </label>
-      {settings.hamyFake && (
-        <label className="field">
-          <span>Oma huijausselityksesi (vapaaehtoinen)</span>
-          <textarea
-            className="input"
-            rows={3}
-            value={fake}
-            maxLength={LIMITS.explanationLength}
-            onChange={(e) => {
-              setFake(e.target.value)
-              drafts.set(fakeKey, e.target.value)
+      {saved && !editing ? (
+        <div className="stack-small">
+          <h3>Oikea vastaus tallennettu ✓</h3>
+          <blockquote className="my-explanation">{h.correctText}</blockquote>
+          {settings.hamyFake && h.hamyFakeText && (
+            <>
+              <h3>Oma huijausselityksesi</h3>
+              <blockquote className="my-explanation">{h.hamyFakeText}</blockquote>
+            </>
+          )}
+          <button
+            className="btn btn-secondary"
+            onClick={() => {
+              setCorrect(h.correctText ?? "")
+              setFake(h.hamyFakeText ?? "")
+              setEditing(true)
             }}
-          />
-        </label>
+          >
+            Muokkaa
+          </button>
+        </div>
+      ) : (
+        <form className="stack-small" onSubmit={save}>
+          <label className="field">
+            <span>Oikea vastaus omin sanoin</span>
+            <textarea
+              className="input"
+              rows={3}
+              value={correct}
+              maxLength={LIMITS.explanationLength}
+              onChange={(e) => {
+                setCorrect(e.target.value)
+                drafts.set(correctKey, e.target.value)
+              }}
+            />
+          </label>
+          {settings.hamyFake && (
+            <label className="field">
+              <span>Oma huijausselityksesi (vapaaehtoinen)</span>
+              <textarea
+                className="input"
+                rows={3}
+                value={fake}
+                maxLength={LIMITS.explanationLength}
+                onChange={(e) => {
+                  setFake(e.target.value)
+                  drafts.set(fakeKey, e.target.value)
+                }}
+              />
+            </label>
+          )}
+          <button className="btn btn-primary" type="submit" disabled={busy || !correct.trim()}>
+            {saved ? "Tallenna muutos" : "Tallenna"}
+          </button>
+          {saved && (
+            <button type="button" className="link-button" onClick={() => setEditing(false)}>
+              Peruuta
+            </button>
+          )}
+        </form>
       )}
 
       <div>
@@ -133,10 +179,12 @@ export function HamyWriting({ view }: { view: RoomView }) {
         </div>
       </div>
 
-      <button className="btn btn-primary btn-block" disabled={!correct.trim()} onClick={close}>
+      <button className={`btn btn-block ${saved && !editing ? "btn-primary" : "btn-secondary"}`} disabled={!saved || editing} onClick={close}>
         Sulje selitykset
       </button>
-      {!correct.trim() && <p className="muted small center">Kirjoita oikea vastaus ennen kuin suljet selitykset.</p>}
+      {(!saved || editing) && (
+        <p className="muted small center">{saved ? "Tallenna muutos ennen kuin suljet selitykset." : "Tallenna oikea vastaus ennen kuin suljet selitykset."}</p>
+      )}
       <SkipTurn view={view} />
     </section>
   )

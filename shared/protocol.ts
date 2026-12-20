@@ -61,6 +61,10 @@ export interface HamyRoundView {
   roll: Roll
   submittedIds: string[]
   expectedIds: string[]
+  /** The hämy's saved correct explanation, or null if not saved yet this round. */
+  correctText: string | null
+  /** The hämy's saved own fake explanation (if the setting is on), or null. */
+  hamyFakeText: string | null
   /** Checking: all explanations. Reading onwards: the read list in reading order. */
   explanations: ExplanationView[]
   correctWriterIds: string[]
@@ -96,7 +100,8 @@ export type Action =
   | { type: "startRound" }
   | { type: "reroll" }
   | { type: "submit"; text: string }
-  | { type: "closeSubmissions"; correctText: string; hamyFakeText: string }
+  | { type: "submitHamy"; correctText: string; hamyFakeText: string }
+  | { type: "closeSubmissions" }
   | { type: "toggleCorrect"; explanationId: string }
   | { type: "cancelRound"; reason: "multipleCorrect" | "duplicates" }
   | { type: "startReading" }

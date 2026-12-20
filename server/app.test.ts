@@ -57,7 +57,8 @@ describe("server over Socket.IO", () => {
     expect(aino.view!.hamy).toBeNull()
     expect(hanna.view!.hamy!.submittedIds).toEqual([aino.view!.me])
 
-    await call(hanna, "action", { type: "closeSubmissions", correctText: "Lintu", hamyFakeText: "" })
+    await call(hanna, "action", { type: "submitHamy", correctText: "Lintu", hamyFakeText: "" })
+    await call(hanna, "action", { type: "closeSubmissions" })
     await call(hanna, "action", { type: "startReading" })
     await call(hanna, "action", { type: "startGuessing" })
     await settle()
