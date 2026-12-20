@@ -1,6 +1,6 @@
 # Fly.io configuration. See docs/SPEC.md, "Hosting".
-# The app name must be globally unique on Fly.io; change it if "rappakalja" is taken.
-app = "rappakalja"
+# The app name must be globally unique on Fly.io; change it if "laputonrappakalja" is taken.
+app = "laputonrappakalja"
 primary_region = "arn"
 
 [env]

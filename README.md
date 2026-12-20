@@ -33,14 +33,14 @@ git push origin master:production   # deploy what's on master
 
 ### One-time setup
 
-1. Create the Fly app (change the name in `fly.toml` if `rappakalja` is taken):
+1. Create the Fly app (change the name in `fly.toml` if `laputonrappakalja` is taken):
    ```sh
    fly auth login
-   fly apps create rappakalja
+   fly apps create laputonrappakalja
    ```
 2. Create a deploy token and store it as a GitHub secret:
    ```sh
-   fly tokens create deploy -a rappakalja      # copy the token it prints
+   fly tokens create deploy -a laputonrappakalja      # copy the token it prints
    gh secret set FLY_API_TOKEN                 # paste the token
    ```
 3. Push to `production`. The first deploy creates the machine.
