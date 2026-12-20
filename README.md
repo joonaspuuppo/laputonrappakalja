@@ -21,7 +21,17 @@ npm run build      # builds dist/client and dist/server.js
 npm start          # runs the production build on :3001 (or $PORT)
 ```
 
-To try it with several players locally, open the app in a few browser windows (use private windows or different browsers, since each browser stores one player identity per room).
+### Debug tools (development only)
+
+`npm run dev` shows a 🐞 button in the bottom-left corner. It opens a debug menu where you can:
+
+- **Load a scenario:** a room with 5 simulated players in a predefined state, such as mid-round, the scoring screen, round end, a winner or game over. Scenarios are defined in [server/debug/scenarios.ts](server/debug/scenarios.ts) and built by playing real game actions, so they stay valid when the rules change.
+- **Play as another player:** switch this tab to any player in the room, or press "Tab" to open that player in a new browser tab.
+- **Replay the points animation** for the latest round.
+
+In development, every browser tab is its own player, because identities are kept in sessionStorage instead of localStorage. Open a few tabs to play a whole table on one machine.
+
+None of this reaches production. The menu is left out of the production build, and the server only accepts debug events when started with `--debug` (only `npm run dev` passes it) and `NODE_ENV` isn't `production`.
 
 ## Deployment
 

@@ -25,6 +25,8 @@ interface Player {
   sockets: number
   disconnectedAt: number | null
   left: boolean
+  /** Simulated player created by the dev-only debug tools. Always counts as connected. */
+  bot?: boolean
 }
 
 interface Round {
@@ -150,6 +152,19 @@ export class Room {
     return { playerId: player.id, token: player.token, notice }
   }
 
+  /** Dev-only: adds a simulated player that always counts as connected. */
+  addBot(name: string): string {
+    const { playerId } = this.join(name)
+    this.player(playerId)!.bot = true
+    return playerId
+  }
+
+  /** Dev-only: the session token of any player, so the debug menu can switch perspective. */
+  tokenFor(playerId: string): string | null {
+    const p = this.player(playerId)
+    return p && !p.left ? p.token : null
+  }
+
   playerIdForToken(token: unknown): string | null {
     if (typeof token !== "string") return null
     return this.players.find((p) => p.token === token && !p.left)?.id ?? null
@@ -195,6 +210,7 @@ export class Room {
   }
 
   private isAway(p: Player, now = Date.now()): boolean {
+    if (p.bot && !p.left) return false
     return p.left || (p.sockets === 0 && p.disconnectedAt !== null && now - p.disconnectedAt >= AWAY_AFTER_MS)
   }
 
@@ -570,7 +586,7 @@ export class Room {
         id: p.id,
         name: p.name,
         score: p.score,
-        connected: p.sockets > 0,
+        connected: p.sockets > 0 || !!p.bot,
         away: this.isAway(p, now),
         left: p.left,
       })),

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react"
 import { normalizeCode, type RoomView } from "../../shared/protocol"
 import { useToast } from "./components/Toasts"
 import Game from "./game/Game"
@@ -20,6 +20,19 @@ export type Screen =
 function codeFromPath(): string | null {
   const match = window.location.pathname.match(/^\/r\/([A-Za-z]+)\/?$/)
   return match ? normalizeCode(match[1]) : null
+}
+
+// Dev-only debug menu, loaded lazily so it's left out of production builds entirely.
+const DebugMenu = import.meta.env.DEV ? lazy(() => import("./debug/DebugMenu")) : null
+
+// Dev-only: /r/CODE?devToken=... (from the debug menu's "Tab" button) opens the room as that player.
+if (import.meta.env.DEV) {
+  const devToken = new URLSearchParams(window.location.search).get("devToken")
+  const code = codeFromPath()
+  if (devToken && code) {
+    storage.saveSession(code, devToken)
+    window.history.replaceState(null, "", window.location.pathname)
+  }
 }
 
 function setPath(path: string) {
@@ -146,38 +159,59 @@ export default function App() {
     return () => window.removeEventListener("popstate", onPop)
   }, [])
 
-  switch (screen.name) {
-    case "home":
-      return (
-        <Home
-          lastCode={storage.lastCode()}
-          onCreate={() => setScreen({ name: "create" })}
-          onJoin={(code) => setScreen({ name: "join", code })}
-          onResume={(code) => {
-            setScreen({ name: "connecting" })
-            resume(code)
-          }}
-        />
-      )
-    case "create":
-      return <CreateForm onCreated={(code, token) => enterRoom(code, token, true)} onBack={goHome} />
-    case "join":
-      return <JoinForm initialCode={screen.code} onJoined={enterRoom} onBack={goHome} />
-    case "ended":
-      return <Ended onHome={goHome} onCreate={() => setScreen({ name: "create" })} />
-    case "connecting":
-      return <div className="screen center muted">Yhdistetään peliin…</div>
-    case "game":
-      if (!view) return <div className="screen center muted">Yhdistetään peliin…</div>
-      return (
-        <Game
-          view={view}
-          connected={connected}
-          justCreated={justCreated}
-          onLeave={() => {
-            leaving.current = true
-          }}
-        />
-      )
+  const content = renderScreen()
+  return (
+    <>
+      {content}
+      {DebugMenu && (
+        <Suspense fallback={null}>
+          <DebugMenu
+            view={screen.name === "game" ? view : null}
+            onLoaded={(code, token) => enterRoom(code, token)}
+            onSwitch={(code, token) => {
+              storage.saveSession(code, token)
+              resume(code)
+            }}
+          />
+        </Suspense>
+      )}
+    </>
+  )
+
+  function renderScreen() {
+    switch (screen.name) {
+      case "home":
+        return (
+          <Home
+            lastCode={storage.lastCode()}
+            onCreate={() => setScreen({ name: "create" })}
+            onJoin={(code) => setScreen({ name: "join", code })}
+            onResume={(code) => {
+              setScreen({ name: "connecting" })
+              resume(code)
+            }}
+          />
+        )
+      case "create":
+        return <CreateForm onCreated={(code, token) => enterRoom(code, token, true)} onBack={goHome} />
+      case "join":
+        return <JoinForm initialCode={screen.code} onJoined={enterRoom} onBack={goHome} />
+      case "ended":
+        return <Ended onHome={goHome} onCreate={() => setScreen({ name: "create" })} />
+      case "connecting":
+        return <div className="screen center muted">Yhdistetään peliin…</div>
+      case "game":
+        if (!view) return <div className="screen center muted">Yhdistetään peliin…</div>
+        return (
+          <Game
+            view={view}
+            connected={connected}
+            justCreated={justCreated}
+            onLeave={() => {
+              leaving.current = true
+            }}
+          />
+        )
+    }
   }
 }

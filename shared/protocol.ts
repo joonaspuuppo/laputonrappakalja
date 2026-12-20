@@ -119,7 +119,21 @@ export type Action =
 
 export type Ack<T = object> = ({ ok: true } & T) | { ok: false; error: string; code?: "notFound" | "invalidToken" }
 
-export interface ClientToServer {
+export interface DebugScenarioInfo {
+  id: string
+  title: string
+  description: string
+}
+
+/** Dev-only events. The server registers them only when started with --debug (see server/index.ts). */
+export interface DebugClientToServer {
+  "debug:scenarios": (payload: null, ack: (res: Ack<{ scenarios: DebugScenarioInfo[] }>) => void) => void
+  /** seenResultId: round result the client should treat as already seen (so no animation plays). */
+  "debug:load": (payload: { id: string }, ack: (res: Ack<{ code: string; token: string; seenResultId: number }>) => void) => void
+  "debug:become": (payload: { code: string; playerId: string }, ack: (res: Ack<{ token: string }>) => void) => void
+}
+
+export interface ClientToServer extends DebugClientToServer {
   create: (payload: { name: string; settings: RoomSettings }, ack: (res: Ack<{ code: string; token: string }>) => void) => void
   join: (payload: { code: string; name: string }, ack: (res: Ack<{ code: string; token: string }>) => void) => void
   resume: (payload: { code: string; token: string }, ack: (res: Ack) => void) => void

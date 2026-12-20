@@ -2,6 +2,13 @@
 
 const KEY = "rappakalja"
 
+/**
+ * In production, identities live in localStorage so they survive closing the browser.
+ * In development they live in sessionStorage instead, so every browser tab is its own player:
+ * open a few tabs to play a whole table on one machine.
+ */
+const persistent = (): Storage => (import.meta.env.DEV ? sessionStorage : localStorage)
+
 interface Stored {
   /** room code -> session token */
   sessions: Record<string, string>
@@ -15,7 +22,7 @@ const empty: Stored = { sessions: {}, lastCode: null, seenResults: {}, lastName:
 
 function read(): Stored {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = persistent().getItem(KEY)
     return raw ? { ...empty, ...JSON.parse(raw) } : { ...empty }
   } catch {
     return { ...empty }
@@ -26,7 +33,7 @@ function write(update: (s: Stored) => void) {
   try {
     const s = read()
     update(s)
-    localStorage.setItem(KEY, JSON.stringify(s))
+    persistent().setItem(KEY, JSON.stringify(s))
   } catch {
     // Storage unavailable: the app still works, the session just won't survive a refresh.
   }

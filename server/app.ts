@@ -8,8 +8,10 @@ import {
   normalizeCode,
   type Ack,
   type ClientToServer,
+  type DebugScenarioInfo,
   type ServerToClient,
 } from "../shared/protocol"
+import { buildScenario, listScenarios } from "./debug/scenarios"
 import { RateLimiter } from "./rateLimit"
 import { AWAY_AFTER_MS, GameError, cleanSettings, type Room } from "./room"
 import { MemoryRoomStore, type RoomStore } from "./store"
@@ -28,10 +30,14 @@ export interface AppOptions {
   /** Directory of the built client, served in production. */
   clientDir?: string
   store?: RoomStore
+  /** Enables the dev-only debug events (scenarios, switching player). Never on in production. */
+  debug?: boolean
 }
 
 export function createApp(options: AppOptions = {}): { httpServer: HttpServer; io: Server; store: RoomStore; stop: () => void } {
   const store = options.store ?? new MemoryRoomStore()
+  const debug = !!options.debug && process.env.NODE_ENV !== "production"
+  if (debug) console.log("Debug tools enabled")
   const app = express()
   app.disable("x-powered-by")
   app.set("trust proxy", true)
@@ -193,6 +199,38 @@ export function createApp(options: AppOptions = {}): { httpServer: HttpServer; i
     })
 
     socket.on("disconnect", () => detach(socket))
+
+    if (debug) {
+      socket.on("debug:scenarios", (_payload, rawAck) => {
+        safeAck<Ack<{ scenarios: DebugScenarioInfo[] }>>(rawAck)({ ok: true, scenarios: listScenarios() })
+      })
+
+      socket.on("debug:load", (payload, rawAck) => {
+        const ack = safeAck<Ack<{ code: string; token: string; seenResultId: number }>>(rawAck)
+        try {
+          const built = buildScenario(store, String(payload?.id))
+          if (!built) throw new GameError("Unknown scenario.")
+          const lastResultId = built.room.view(built.viewerId).lastResult?.id ?? 0
+          attach(socket, built.room, built.viewerId)
+          ack({
+            ok: true,
+            code: built.room.code,
+            token: built.room.tokenFor(built.viewerId)!,
+            seenResultId: built.animate ? 0 : lastResultId,
+          })
+        } catch (error) {
+          ack(fail(error))
+        }
+      })
+
+      socket.on("debug:become", (payload, rawAck) => {
+        const ack = safeAck<Ack<{ token: string }>>(rawAck)
+        const room = store.get(normalizeCode(String(payload?.code ?? "")))
+        const token = room?.tokenFor(String(payload?.playerId))
+        if (!room || !token) return ack({ ok: false, error: "Player not found." })
+        ack({ ok: true, token })
+      })
+    }
   })
 
   const sweeper = setInterval(() => {

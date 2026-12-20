@@ -79,6 +79,16 @@ describe("server over Socket.IO", () => {
     expect(bad).toMatchObject({ ok: false, code: "notFound" })
   })
 
+  it("ignores debug events unless debug tools are enabled", async () => {
+    const c = await client()
+    const res = await new Promise((resolve) =>
+      (c.timeout(300) as unknown as { emit: (...a: unknown[]) => void }).emit("debug:load", { id: "lobby" }, (err: Error | null) =>
+        resolve(err ? "no answer" : "answered"),
+      ),
+    )
+    expect(res).toBe("no answer")
+  })
+
   it("ends the session of a removed player", async () => {
     const a = await client()
     const { code } = await call(a, "create", { name: "A", settings: DEFAULT_SETTINGS })
@@ -91,5 +101,35 @@ describe("server over Socket.IO", () => {
     await settle()
     expect(removed).toBe(true)
     expect((await call(b, "resume", { code, token })).code).toBe("invalidToken")
+  })
+})
+
+describe("server debug tools", () => {
+  it("loads a scenario and switches player when enabled", async () => {
+    const dbg = createApp({ debug: true })
+    await new Promise<void>((resolve) => dbg.httpServer.listen(0, resolve))
+    const c = connect(`http://localhost:${(dbg.httpServer.address() as AddressInfo).port}`, {
+      transports: ["websocket"],
+      forceNew: true,
+    }) as Client
+    c.on("state", (v) => (c.view = v))
+    await new Promise<void>((resolve) => c.on("connect", () => resolve()))
+    try {
+      const list = await call(c, "debug:scenarios", null)
+      expect(list.scenarios.length).toBeGreaterThan(5)
+      const loaded = await call(c, "debug:load", { id: "scoring" })
+      expect(loaded.ok).toBe(true)
+      await settle()
+      expect(c.view!.phase).toBe("scoring")
+      const other = c.view!.players.find((p) => p.id !== c.view!.me)!
+      const { token } = await call(c, "debug:become", { code: loaded.code, playerId: other.id })
+      expect((await call(c, "resume", { code: loaded.code, token })).ok).toBe(true)
+      await settle()
+      expect(c.view!.me).toBe(other.id)
+    } finally {
+      c.disconnect()
+      dbg.stop()
+      dbg.httpServer.close()
+    }
   })
 })

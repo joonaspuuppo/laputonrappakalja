@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import type { RoomView } from "../../../shared/protocol"
 import type { ScoreEntry } from "../../../shared/scoring"
+import { REPLAY_EVENT } from "../debug/events"
 import { storage } from "../storage"
 import Drawer, { Invite } from "./Drawer"
 import { GameOverScreen, WinnerScreen } from "./EndScreens"
@@ -36,6 +37,17 @@ export default function Game({ view, connected, justCreated, onLeave }: Props) {
     if (!mine) return
     setOverlay({ entry: mine, key: result.id })
   }, [result, view.code, view.me])
+
+  // Dev-only: the debug menu can replay the points animation for the latest result.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const replay = () => {
+      const mine = result?.entries.find((e) => e.playerId === view.me)
+      if (mine) setOverlay({ entry: mine, key: Date.now() })
+    }
+    window.addEventListener(REPLAY_EVENT, replay)
+    return () => window.removeEventListener(REPLAY_EVENT, replay)
+  }, [result, view.me])
 
   const showSummary = view.phase === "idle" && result && !result.cancelled && dismissedSummary !== result.id
 
