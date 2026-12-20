@@ -1,0 +1,389 @@
+import { useState } from "react"
+import { LIMITS, type ExplanationView, type RoomView } from "../../../shared/protocol"
+import { describeReason } from "../../../shared/scoring"
+import { drafts } from "../storage"
+import { nameOf, useAction } from "./util"
+
+function SkipTurn({ view }: { view: RoomView }) {
+  const act = useAction()
+  const next = "Vuoro siirtyy seuraavalle pelaajalle."
+  return (
+    <button
+      className="link-button skip"
+      onClick={() =>
+        act(
+          { type: "skipTurn" },
+          {
+            message: view.phase === "idle" ? `Ohitetaanko hämyvuorosi? ${next}` : `Ohitetaanko hämyvuorosi? Kierroksen selitykset hylätään. ${next}`,
+            confirmLabel: "Ohita vuoro",
+          },
+        )
+      }
+    >
+      Ohita hämyvuoroni
+    </button>
+  )
+}
+
+function explanationLabel(view: RoomView, e: ExplanationView): string {
+  if (e.kind === "correct") return "Oikea vastaus"
+  if (e.kind === "hamyFake") return "Oma huijauksesi"
+  return nameOf(view, e.authorId)
+}
+
+export function HamyIdle({ view }: { view: RoomView }) {
+  const act = useAction()
+  return (
+    <section className="panel center stack">
+      <h1>Olet hämy</h1>
+      <p className="muted">Nosta kortti ja aloita kierros, kun kaikki ovat valmiita.</p>
+      <button className="btn btn-primary btn-large" onClick={() => act({ type: "startRound" })}>
+        Aloita kierros
+      </button>
+      <SkipTurn view={view} />
+    </section>
+  )
+}
+
+export function HamyWriting({ view }: { view: RoomView }) {
+  const act = useAction()
+  const h = view.hamy!
+  const settings = view.roundSettings!
+  const correctKey = `${view.code}:${view.roundId}:correct`
+  const fakeKey = `${view.code}:${view.roundId}:fake`
+  const [correct, setCorrect] = useState(() => drafts.get(correctKey))
+  const [fake, setFake] = useState(() => drafts.get(fakeKey))
+  const submitted = new Set(h.submittedIds)
+  const missing = h.expectedIds.filter((id) => !submitted.has(id))
+
+  const close = async () => {
+    const ok = await act(
+      { type: "closeSubmissions", correctText: correct, hamyFakeText: settings.hamyFake ? fake : "" },
+      missing.length > 0
+        ? {
+            message: `${missing.map((id) => nameOf(view, id)).join(", ")} ei ole vielä lähettänyt selitystä. Suljetaanko selitykset silti?`,
+            confirmLabel: "Sulje selitykset",
+          }
+        : undefined,
+    )
+    if (ok) {
+      drafts.set(correctKey, "")
+      drafts.set(fakeKey, "")
+    }
+  }
+
+  return (
+    <section className="panel stack">
+      <div className="roll">
+        <div>
+          <div className="roll-label">Kortin sana</div>
+          <div className="roll-value">{h.roll}</div>
+        </div>
+        <button className="btn btn-secondary btn-small" onClick={() => act({ type: "reroll" })}>
+          Arvo uudelleen
+        </button>
+      </div>
+      {h.roll === "?" && <p className="muted">Kysymysmerkki: valitse kortista vapaasti mikä tahansa sana.</p>}
+
+      <label className="field">
+        <span>Oikea vastaus omin sanoin</span>
+        <textarea
+          className="input"
+          rows={3}
+          value={correct}
+          maxLength={LIMITS.explanationLength}
+          onChange={(e) => {
+            setCorrect(e.target.value)
+            drafts.set(correctKey, e.target.value)
+          }}
+        />
+      </label>
+      {settings.hamyFake && (
+        <label className="field">
+          <span>Oma huijausselityksesi (vapaaehtoinen)</span>
+          <textarea
+            className="input"
+            rows={3}
+            value={fake}
+            maxLength={LIMITS.explanationLength}
+            onChange={(e) => {
+              setFake(e.target.value)
+              drafts.set(fakeKey, e.target.value)
+            }}
+          />
+        </label>
+      )}
+
+      <div>
+        <h3>
+          Selityksiä {h.submittedIds.length}/{h.expectedIds.length}
+        </h3>
+        <div className="chips">
+          {h.expectedIds.map((id) => {
+            const p = view.players.find((x) => x.id === id)
+            return (
+              <span key={id} className={`chip ${submitted.has(id) ? "chip-on" : "chip-waiting"}`}>
+                {submitted.has(id) ? "✓ " : ""}
+                {p?.name}
+                {p && !p.connected && <span className="offline-dot" title="Ei yhteyttä" />}
+              </span>
+            )
+          })}
+          {h.expectedIds.length === 0 && <span className="muted">Muita pelaajia ei ole vielä liittynyt.</span>}
+        </div>
+      </div>
+
+      <button className="btn btn-primary btn-block" disabled={!correct.trim()} onClick={close}>
+        Sulje selitykset
+      </button>
+      {!correct.trim() && <p className="muted small center">Kirjoita oikea vastaus ennen kuin suljet selitykset.</p>}
+      <SkipTurn view={view} />
+    </section>
+  )
+}
+
+export function HamyChecking({ view }: { view: RoomView }) {
+  const act = useAction()
+  const h = view.hamy!
+  const marked = new Set(h.correctWriterIds)
+  const order = { correct: 0, hamyFake: 1, player: 2 }
+  const explanations = [...h.explanations].sort((a, b) => order[a.kind] - order[b.kind])
+
+  return (
+    <section className="panel stack">
+      <h2>Tarkista selitykset</h2>
+      <p className="muted">
+        Merkitse oikeat ja melkein oikeat vastaukset. Ole mieluummin antelias kuin tiukka. Tarkista myös, onko kahdella
+        sama selitys.
+      </p>
+      <ul className="explanations">
+        {explanations.map((e) => {
+          const isMarked = e.kind === "player" && marked.has(e.authorId)
+          return (
+            <li key={e.id} className={`explanation${e.kind === "correct" ? " explanation-correct" : ""}${isMarked ? " explanation-marked" : ""}`}>
+              <div className="explanation-head">
+                <span className="explanation-author">{explanationLabel(view, e)}</span>
+                {e.kind === "player" && (
+                  <button
+                    className={`toggle-chip${isMarked ? " on" : ""}`}
+                    aria-pressed={isMarked}
+                    onClick={() => act({ type: "toggleCorrect", explanationId: e.id })}
+                  >
+                    {isMarked ? "✓ Oikein" : "Oikein?"}
+                  </button>
+                )}
+              </div>
+              <p className="explanation-text">{e.text}</p>
+            </li>
+          )
+        })}
+      </ul>
+
+      {marked.size === 1 && (
+        <p className="info">{nameOf(view, [...marked][0])} saa 2 pistettä eikä arvaa tällä kierroksella. Hänen selitystään ei lueta.</p>
+      )}
+      {marked.size >= 2 && (
+        <p className="info">Useampi oikea vastaus: kierros keskeytetään. Oikein vastanneet saavat 2 pistettä ja nostat uuden kortin.</p>
+      )}
+
+      {marked.size >= 2 ? (
+        <button className="btn btn-primary btn-block" onClick={() => act({ type: "cancelRound", reason: "multipleCorrect" })}>
+          Keskeytä kierros ja nosta uusi kortti
+        </button>
+      ) : (
+        <button className="btn btn-primary btn-block" onClick={() => act({ type: "startReading" })}>
+          Jatka lukemaan
+        </button>
+      )}
+      <button
+        className="btn btn-secondary btn-block"
+        onClick={() =>
+          act(
+            { type: "cancelRound", reason: "duplicates" },
+            {
+              message:
+                "Keskeytetäänkö kierros samanlaisten selitysten takia? Nostat uuden kortin." +
+                (marked.size > 0 ? " Oikein vastanneet saavat silti pisteensä." : ""),
+              confirmLabel: "Keskeytä kierros",
+            },
+          )
+        }
+      >
+        Samanlaiset selitykset
+      </button>
+      <SkipTurn view={view} />
+    </section>
+  )
+}
+
+export function HamyReading({ view, scoring }: { view: RoomView; scoring: boolean }) {
+  const act = useAction()
+  const h = view.hamy!
+  return (
+    <section className="panel stack">
+      <h2>Lue selitykset ääneen</h2>
+      <p className="muted">{scoring ? "Lue numerot mukaan, niin pelaajat voivat arvata numerolla." : "Lue selitykset numeroineen."}</p>
+      <ol className="explanations numbered">
+        {h.explanations.map((e, i) => (
+          <li key={e.id} className={`explanation${e.kind === "correct" ? " explanation-correct" : ""}`}>
+            <div className="explanation-head">
+              <span className="explanation-number">{i + 1}</span>
+              {scoring ? (
+                e.kind === "correct" && <span className="tag">✓ oikea</span>
+              ) : (
+                <span className="explanation-author">{explanationLabel(view, e)}</span>
+              )}
+            </div>
+            <p className="explanation-text">{e.text}</p>
+          </li>
+        ))}
+      </ol>
+      {scoring ? (
+        <button className="btn btn-primary btn-block" onClick={() => act({ type: "startGuessing" })}>
+          Kirjaa arvaukset
+        </button>
+      ) : (
+        <button className="btn btn-primary btn-block" onClick={() => act({ type: "endRound" })}>
+          Päätä kierros
+        </button>
+      )}
+    </section>
+  )
+}
+
+export function HamyGuessing({ view }: { view: RoomView }) {
+  const act = useAction()
+  const h = view.hamy!
+  const unassigned = h.guesserIds.filter((id) => !h.guesses[id])
+
+  return (
+    <section className="panel stack">
+      <h2>Kirjaa arvaukset</h2>
+      <p className="muted">Napauta pelaajan nimeä sen selityksen kohdalla, jota hän arvasi.</p>
+      <ol className="explanations numbered">
+        {h.explanations.map((e, i) => (
+          <li key={e.id} className={`explanation${e.kind === "correct" ? " explanation-correct" : ""}`}>
+            <div className="explanation-head">
+              <span className="explanation-number">{i + 1}</span>
+              {e.kind === "correct" && <span className="tag">✓ oikea</span>}
+              {e.kind === "hamyFake" && <span className="tag">oma huijauksesi</span>}
+            </div>
+            <p className="explanation-text">{e.text}</p>
+            <div className="chips">
+              {h.guesserIds.map((id) => {
+                const here = h.guesses[id] === e.id
+                const elsewhere = !!h.guesses[id] && !here
+                return (
+                  <button
+                    key={id}
+                    className={`chip chip-button${here ? " chip-on" : ""}${elsewhere ? " chip-dim" : ""}`}
+                    aria-pressed={here}
+                    onClick={() => act({ type: "setGuess", playerId: id, explanationId: here ? null : e.id })}
+                  >
+                    {nameOf(view, id)}
+                  </button>
+                )
+              })}
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="sticky-footer">
+        <span className="muted">
+          {unassigned.length > 0 ? `Arvaamatta: ${unassigned.map((id) => nameOf(view, id)).join(", ")}` : "Kaikki arvasivat"}
+        </span>
+        <button
+          className="btn btn-primary"
+          onClick={() =>
+            act(
+              { type: "startScoring" },
+              unassigned.length > 0
+                ? {
+                    message: `${unassigned.map((id) => nameOf(view, id)).join(", ")} ei ole arvannut. Jatketaanko pisteisiin silti?`,
+                    confirmLabel: "Jatka",
+                  }
+                : undefined,
+            )
+          }
+        >
+          Jatka pisteisiin
+        </button>
+      </div>
+    </section>
+  )
+}
+
+export function HamyScoring({ view }: { view: RoomView }) {
+  const act = useAction()
+  const h = view.hamy!
+  const preview = h.preview ?? []
+  const funniestOptions = h.explanations.filter((e) => e.kind !== "correct")
+  const funniest = new Set(h.funniestIds)
+
+  return (
+    <section className="panel stack">
+      <h2>Kierroksen pisteet</h2>
+      <p className="muted">Tarkista pisteet. Voit korjata niitä tarvittaessa.</p>
+      <ul className="score-rows">
+        {preview.map((entry) => {
+          const reasons = entry.reasons.filter((r) => r.type !== "adjustment")
+          const adjustment = h.adjustments[entry.playerId] ?? 0
+          return (
+            <li key={entry.playerId} className="score-row">
+              <div className="score-row-main">
+                <span className="score-row-name">
+                  {nameOf(view, entry.playerId)}
+                  {entry.playerId === view.hamyId && <span className="badge badge-hamy small">Hämy</span>}
+                </span>
+                <span className="muted small">
+                  {reasons.length ? reasons.map(describeReason).join(", ") : "ei pisteitä"}
+                  {adjustment !== 0 && `, korjaus ${adjustment > 0 ? "+" : "−"}${Math.abs(adjustment)}`}
+                </span>
+              </div>
+              <div className="stepper">
+                <button className="icon-button" aria-label="Vähennä" onClick={() => act({ type: "adjust", playerId: entry.playerId, delta: -1 })}>
+                  −
+                </button>
+                <span className="stepper-value">{entry.points > 0 ? `+${entry.points}` : entry.points}</span>
+                <button className="icon-button" aria-label="Lisää" onClick={() => act({ type: "adjust", playerId: entry.playerId, delta: 1 })}>
+                  +
+                </button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+
+      {view.roundSettings?.funniestVote && funniestOptions.length > 0 && (
+        <div className="stack-small">
+          <h3>Hauskin selitys (vapaaehtoinen)</h3>
+          <p className="muted small">Äänestäkää pöydässä. Voittaja saa +1. Tasatilanteessa voit valita useamman.</p>
+          <ul className="explanations">
+            {funniestOptions.map((e) => (
+              <li key={e.id} className={`explanation${funniest.has(e.id) ? " explanation-marked" : ""}`}>
+                <div className="explanation-head">
+                  <span className="explanation-author">{e.kind === "hamyFake" ? "Oma huijauksesi" : nameOf(view, e.authorId)}</span>
+                  <button
+                    className={`toggle-chip${funniest.has(e.id) ? " on" : ""}`}
+                    aria-pressed={funniest.has(e.id)}
+                    onClick={() => act({ type: "toggleFunniest", explanationId: e.id })}
+                  >
+                    {funniest.has(e.id) ? "★ Hauskin" : "Hauskin?"}
+                  </button>
+                </div>
+                <p className="explanation-text">{e.text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <button className="btn btn-primary btn-block" onClick={() => act({ type: "confirmScores" })}>
+        Vahvista pisteet
+      </button>
+      <button className="link-button" onClick={() => act({ type: "backToGuessing" })}>
+        ← Takaisin arvauksiin
+      </button>
+    </section>
+  )
+}

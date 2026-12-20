@@ -1,0 +1,88 @@
+import type { RoomSettings } from "../../../shared/protocol"
+
+/** Rules summary. With settings, only the parts that apply to this room are shown. */
+export default function Rules({ settings }: { settings?: RoomSettings }) {
+  const all = !settings
+  const scoring = all || settings.scoring
+  const hamyFake = all || settings.hamyFake
+  const funniest = all || (settings.scoring && settings.funniestVote)
+
+  return (
+    <div className="rules">
+      <p>
+        Rappakaljassa keksitään uskottavia selityksiä oudoille sanoille ja yritetään saada muut uskomaan niihin. Joka
+        kierroksella yksi pelaajista on <strong>hämy</strong>, joka lukee kortin ja johtaa kierrosta.
+      </p>
+
+      <h3>Kierroksen kulku</h3>
+      <ol>
+        <li>
+          Hämy nostaa kortin. Sovellus arpoo hämylle numeron 1–5, joka kertoo, mikä kortin sanoista on vuorossa.
+          Kysymysmerkillä (?) hämy saa valita sanan vapaasti. Hämy lukee sanan ääneen.
+        </li>
+        <li>
+          Muut keksivät sanalle selityksen ja lähettävät sen sovelluksella. Jos tiedät oikean vastauksen, kirjoita se!
+          Hämy kirjoittaa kortin oikean vastauksen omin sanoin.
+          {hamyFake && <> {all && "Jos asetus on päällä, "}hämy voi lisätä joukkoon myös oman huijausselityksensä.</>}
+        </li>
+        {scoring && (
+          <li>
+            Hämy tarkistaa selitykset. Jos joku on kirjoittanut oikean tai melkein oikean vastauksen, hän saa heti 2
+            pistettä, eikä hänen selitystään lueta. Tulkinnassa kannattaa olla mieluummin antelias kuin tiukka.
+          </li>
+        )}
+        <li>
+          Hämy lukee kaikki selitykset ääneen sekaisessa järjestyksessä, oikea vastaus mukaan lukien. Pidä pokerinaama!
+        </li>
+        <li>
+          Pelaajat arvaavat vuorotellen hämyn vasemmalta puolelta alkaen, mikä selityksistä on oikea. Arvaukset sanotaan
+          ääneen{scoring && ", ja hämy kirjaa ne sovellukseen"}. Oman selityksen saa &quot;arvata&quot; bluffina, mutta siitä
+          ei saa pisteitä.
+        </li>
+        <li>Hämyn vuoro siirtyy seuraavalle pelaajalle istumajärjestyksessä.</li>
+      </ol>
+
+      {scoring ? (
+        <>
+          <h3>Pisteet</h3>
+          <ul>
+            <li>Oikea arvaus: 1 piste.</li>
+            <li>Jokaisesta pelaajasta, joka uskoo sinun selitykseesi: 1 piste.</li>
+            <li>Oikea tai melkein oikea vastaus omalla lapulla: 2 pistettä.</li>
+            <li>Hämy saa 2 pistettä, jos kukaan ei arvannut oikeaa vastausta eikä kirjoittanut sitä.</li>
+            {hamyFake && <li>{all && "Hämyn oma selitys: "}Hämy saa 1 pisteen jokaisesta, joka uskoo hänen omaan selitykseensä.</li>}
+            {funniest && (
+              <li>
+                {all && "Hauskimman selityksen äänestys: "}Hauskin selitys äänestetään pöydässä, ja voittaja saa 1
+                lisäpisteen. Tasatilanteessa piste voidaan antaa useammalle.
+              </li>
+            )}
+          </ul>
+
+          <h3>Erikoistilanteet</h3>
+          <ul>
+            <li>
+              Jos kaksi tai useampi pelaaja kirjoittaa oikean vastauksen, kierros keskeytetään. He saavat kukin 2
+              pistettä, ja sama hämy nostaa uuden kortin.
+            </li>
+            <li>
+              Jos kaksi tai useampi pelaaja kirjoittaa saman huijausselityksen, kierros keskeytetään ja sama hämy nostaa
+              uuden kortin. Oikean vastauksen kirjoittaneet saavat silti pisteensä.
+            </li>
+          </ul>
+
+          <h3>Voittaminen</h3>
+          <p>
+            {settings?.pointsToWin
+              ? `Kun joku saavuttaa ${settings.pointsToWin} pistettä, eniten pisteitä kerännyt voittaa. Tasatilanteessa voitto jaetaan.`
+              : all
+                ? "Pelissä voi asettaa voittoon tarvittavan pistemäärän. Kun joku saavuttaa sen, eniten pisteitä kerännyt voittaa, ja tasatilanteessa voitto jaetaan. Ilman voittopisteitä pelataan niin kauan kuin huvittaa."
+                : "Voittopisteitä ei ole asetettu, joten peliä jatketaan niin kauan kuin huvittaa."}
+          </p>
+        </>
+      ) : (
+        <p className="muted">Pisteenlasku ei ole käytössä. Laskekaa pisteet pöydässä tai pelilaudalla.</p>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,140 @@
+// Messages between client and server.
+import type { ExplanationKind, ScoreEntry } from "./scoring"
+
+export type Roll = 1 | 2 | 3 | 4 | 5 | "?"
+
+export interface RoomSettings {
+  scoring: boolean
+  pointsToWin: number | null
+  hamyFake: boolean
+  funniestVote: boolean
+}
+
+export const DEFAULT_SETTINGS: RoomSettings = {
+  scoring: true,
+  pointsToWin: null,
+  hamyFake: false,
+  funniestVote: false,
+}
+
+export const LIMITS = {
+  nameLength: 20,
+  explanationLength: 300,
+  pointsToWinMax: 999,
+}
+
+export type Phase =
+  | "idle" // waiting for the hämy to start a round
+  | "writing"
+  | "checking"
+  | "reading"
+  | "guessing"
+  | "scoring"
+  | "winner" // winner announced, waiting for the hämy's decision
+  | "gameOver"
+
+export interface PlayerView {
+  id: string
+  name: string
+  score: number
+  connected: boolean
+  /** Disconnected long enough to be skipped in rotation. */
+  away: boolean
+  left: boolean
+}
+
+export interface ExplanationView {
+  id: string
+  kind: ExplanationKind
+  authorId: string
+  text: string
+}
+
+export interface RoundResultView {
+  id: number
+  cancelled: boolean
+  entries: ScoreEntry[]
+}
+
+/** Round details only the hämy receives. */
+export interface HamyRoundView {
+  roll: Roll
+  submittedIds: string[]
+  expectedIds: string[]
+  /** Checking: all explanations. Reading onwards: the read list in reading order. */
+  explanations: ExplanationView[]
+  correctWriterIds: string[]
+  guesserIds: string[]
+  guesses: Record<string, string>
+  funniestIds: string[]
+  adjustments: Record<string, number>
+  preview: ScoreEntry[] | null
+}
+
+export interface RoomView {
+  code: string
+  me: string
+  /** Seating order. Departed players last. */
+  players: PlayerView[]
+  settings: RoomSettings
+  /** Settings in effect for the current round. */
+  roundSettings: RoomSettings | null
+  phase: Phase
+  /** Increments every time a round starts (including restarts after a cancelled round). */
+  roundId: number
+  hamyId: string
+  /** The hämy is disconnected or gone, so anyone may act on their behalf. */
+  hamyAway: boolean
+  mySubmission: string | null
+  iAmCorrectWriter: boolean
+  hamy: HamyRoundView | null
+  lastResult: RoundResultView | null
+  winners: string[]
+}
+
+export type Action =
+  | { type: "startRound" }
+  | { type: "reroll" }
+  | { type: "submit"; text: string }
+  | { type: "closeSubmissions"; correctText: string; hamyFakeText: string }
+  | { type: "toggleCorrect"; explanationId: string }
+  | { type: "cancelRound"; reason: "multipleCorrect" | "duplicates" }
+  | { type: "startReading" }
+  | { type: "startGuessing" }
+  | { type: "setGuess"; playerId: string; explanationId: string | null }
+  | { type: "startScoring" }
+  | { type: "backToGuessing" }
+  | { type: "toggleFunniest"; explanationId: string }
+  | { type: "adjust"; playerId: string; delta: number }
+  | { type: "confirmScores" }
+  | { type: "endRound" }
+  | { type: "skipTurn" }
+  | { type: "continueGame" }
+  | { type: "endGame" }
+  | { type: "newGame" }
+  | { type: "updateSettings"; settings: Partial<RoomSettings> }
+  | { type: "reorderPlayers"; order: string[] }
+  | { type: "removePlayer"; playerId: string }
+  | { type: "leave" }
+
+export type Ack<T = object> = ({ ok: true } & T) | { ok: false; error: string; code?: "notFound" | "invalidToken" }
+
+export interface ClientToServer {
+  create: (payload: { name: string; settings: RoomSettings }, ack: (res: Ack<{ code: string; token: string }>) => void) => void
+  join: (payload: { code: string; name: string }, ack: (res: Ack<{ code: string; token: string }>) => void) => void
+  resume: (payload: { code: string; token: string }, ack: (res: Ack) => void) => void
+  action: (action: Action, ack: (res: Ack) => void) => void
+}
+
+export interface ServerToClient {
+  state: (view: RoomView) => void
+  notice: (message: string) => void
+  removed: () => void
+}
+
+export const CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ"
+export const CODE_LENGTH = 5
+
+export function normalizeCode(input: string): string {
+  return input.trim().toUpperCase()
+}
