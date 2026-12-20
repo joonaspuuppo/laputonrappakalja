@@ -15,6 +15,7 @@ Requires Node 22 or newer.
 ```sh
 npm install
 npm run dev        # server on :3001, client on http://localhost:5173
+npm run dev:lan    # same, but reachable from phones on the same Wi-Fi
 npm test           # unit and integration tests
 npm run typecheck
 npm run build      # builds dist/client and dist/server.js
