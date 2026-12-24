@@ -39,7 +39,7 @@ export default function Drawer({ view, open, onClose, onLeave }: Props) {
       <div className={`drawer-backdrop${open ? " open" : ""}`} onClick={onClose} />
       <aside className={`drawer${open ? " open" : ""}`} aria-hidden={!open} aria-label="Valikko">
         <div className="drawer-header">
-          <span className="code">{view.code}</span>
+          <span className="drawer-title">Rappakalja</span>
           <button className="icon-button" onClick={onClose} aria-label="Sulje valikko">
             ✕
           </button>
@@ -65,6 +65,27 @@ export default function Drawer({ view, open, onClose, onLeave }: Props) {
           </DrawerSection>
 
           <div className="drawer-actions">
+            {view.me === view.hamyId && (view.phase === "idle" || view.phase === "writing" || view.phase === "checking") && (
+              <button
+                className="btn btn-secondary btn-block"
+                onClick={async () => {
+                  const next = "Vuoro siirtyy seuraavalle pelaajalle."
+                  const ok = await act(
+                    { type: "skipTurn" },
+                    {
+                      message:
+                        view.phase === "idle"
+                          ? `Ohitetaanko hämyvuorosi? ${next}`
+                          : `Ohitetaanko hämyvuorosi? Kierroksen selitykset hylätään. ${next}`,
+                      confirmLabel: "Ohita vuoro",
+                    },
+                  )
+                  if (ok) onClose()
+                }}
+              >
+                Ohita hämyvuoroni
+              </button>
+            )}
             {view.phase !== "gameOver" && (
               <button
                 className="btn btn-secondary btn-block"

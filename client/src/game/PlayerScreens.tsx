@@ -81,7 +81,7 @@ function waitingMessage(view: RoomView, scoring: boolean): { title: string; text
   }
   switch (view.phase) {
     case "idle":
-      return { title: `Odotetaan, että ${hamy} aloittaa kierroksen` }
+      return { title: `Odotetaan, että ${hamy} aloittaa kierroksen…` }
     case "checking":
       return { title: "Hämy tarkistaa selityksiä", text: "Pidä pokerinaama!" }
     case "reading":

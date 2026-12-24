@@ -137,7 +137,7 @@ These replace steps 3–6 of the round flow when scoring is on.
 
 - A game ends from the winner screen (the hämy's choice) or from **"Lopeta peli"** in the drawer, which any player can use. The drawer option always asks for confirmation first ("Haluatko varmasti lopettaa pelin?").
 - When the game ends, everyone sees a **game over screen** with the final standings. Without scoring, it just says the game has ended.
-- **"Uusi peli"** is available only on the game over screen, not during a game. Any player can start it. It resets all scores to 0 and keeps the same players, seating order and settings. It also asks for confirmation.
+- **"Uusi peli"** is available only on the game over screen, not during a game. Any player can start it. It resets all scores to 0 and keeps the same players, seating order and settings. The player who starts it is the first hämy of the new game. It also asks for confirmation.
 - The room stays open after the game ends, until it expires.
 
 ## Drawer

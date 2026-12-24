@@ -462,7 +462,8 @@ export class Room {
         this.lastResult = null
         this.winners = []
         this.announcedTarget = null
-        if (this.hamyAway()) this.hamyId = this.nextHamyId()
+        // Whoever starts the new game is its first hämy.
+        this.hamyId = actor.id
         this.phase = "idle"
         return { notice: `${actor.name} aloitti uuden pelin.` }
 

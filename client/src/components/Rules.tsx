@@ -27,8 +27,8 @@ export default function Rules({ settings }: { settings?: RoomSettings }) {
         </li>
         {scoring && (
           <li>
-            Hämy tarkistaa selitykset. Jos joku on kirjoittanut oikean tai melkein oikean vastauksen, hän saa heti 2
-            pistettä, eikä hänen selitystään lueta. Tulkinnassa kannattaa olla mieluummin antelias kuin tiukka.
+            Hämy tarkistaa selitykset. Jos joku on kirjoittanut oikean tai melkein oikean vastauksen, hän saa heti <strong>2
+            pistettä</strong>, eikä hänen selitystään lueta. Tulkinnassa kannattaa olla mieluummin antelias kuin tiukka.
           </li>
         )}
         <li>
@@ -46,15 +46,15 @@ export default function Rules({ settings }: { settings?: RoomSettings }) {
         <>
           <h3>Pisteet</h3>
           <ul>
-            <li>Oikea arvaus: 1 piste.</li>
-            <li>Jokaisesta pelaajasta, joka uskoo sinun selitykseesi: 1 piste.</li>
-            <li>Oikea tai melkein oikea vastaus omalla lapulla: 2 pistettä.</li>
-            <li>Hämy saa 2 pistettä, jos kukaan ei arvannut oikeaa vastausta eikä kirjoittanut sitä.</li>
-            {hamyFake && <li>{all && "Hämyn oma selitys: "}Hämy saa 1 pisteen jokaisesta, joka uskoo hänen omaan selitykseensä.</li>}
+            <li>Oikea arvaus: <strong>1 piste</strong>.</li>
+            <li>Jokaisesta pelaajasta, joka uskoo sinun selitykseesi: <strong>1 piste</strong>.</li>
+            <li>Oikea tai melkein oikea vastaus omalla lapulla: <strong>2 pistettä</strong>.</li>
+            <li>Hämy saa <strong>2 pistettä</strong>, jos kukaan ei arvannut oikeaa vastausta eikä kirjoittanut sitä.</li>
+            {hamyFake && <li>{all && "Hämyn oma selitys: "}Hämy saa <strong>1 pisteen</strong> jokaisesta, joka uskoo hänen omaan selitykseensä.</li>}
             {funniest && (
               <li>
-                {all && "Hauskimman selityksen äänestys: "}Hauskin selitys äänestetään pöydässä, ja voittaja saa 1
-                lisäpisteen. Tasatilanteessa piste voidaan antaa useammalle.
+                {all && "Hauskimman selityksen äänestys: "}Hauskin selitys äänestetään pöydässä, ja voittaja saa <strong>1
+                lisäpisteen</strong>. Tasatilanteessa piste voidaan antaa useammalle.
               </li>
             )}
           </ul>
@@ -62,8 +62,8 @@ export default function Rules({ settings }: { settings?: RoomSettings }) {
           <h3>Erikoistilanteet</h3>
           <ul>
             <li>
-              Jos kaksi tai useampi pelaaja kirjoittaa oikean vastauksen, kierros keskeytetään. He saavat kukin 2
-              pistettä, ja sama hämy nostaa uuden kortin.
+              Jos kaksi tai useampi pelaaja kirjoittaa oikean vastauksen, kierros keskeytetään. He saavat kukin <strong>2
+              pistettä</strong>, ja sama hämy nostaa uuden kortin.
             </li>
             <li>
               Jos kaksi tai useampi pelaaja kirjoittaa saman huijausselityksen, kierros keskeytetään ja sama hämy nostaa
@@ -73,9 +73,12 @@ export default function Rules({ settings }: { settings?: RoomSettings }) {
 
           <h3>Voittaminen</h3>
           <p>
-            {settings?.pointsToWin
-              ? `Kun joku saavuttaa ${settings.pointsToWin} pistettä, eniten pisteitä kerännyt voittaa. Tasatilanteessa voitto jaetaan.`
-              : all
+            {settings?.pointsToWin ? (
+              <>
+                Kun joku saavuttaa <strong>{settings.pointsToWin} pistettä</strong>, eniten pisteitä kerännyt voittaa.
+                Tasatilanteessa voitto jaetaan.
+              </>
+            ) : all
                 ? "Pelissä voi asettaa voittoon tarvittavan pistemäärän. Kun joku saavuttaa sen, eniten pisteitä kerännyt voittaa, ja tasatilanteessa voitto jaetaan. Ilman voittopisteitä pelataan niin kauan kuin huvittaa."
                 : "Voittopisteitä ei ole asetettu, joten peliä jatketaan niin kauan kuin huvittaa."}
           </p>

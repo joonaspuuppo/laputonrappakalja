@@ -5,34 +5,13 @@ import { useToast } from "../components/Toasts"
 import { drafts } from "../storage"
 import { nameOf, useAction } from "./util"
 
-function SkipTurn({ view }: { view: RoomView }) {
-  const act = useAction()
-  const next = "Vuoro siirtyy seuraavalle pelaajalle."
-  return (
-    <button
-      className="link-button skip"
-      onClick={() =>
-        act(
-          { type: "skipTurn" },
-          {
-            message: view.phase === "idle" ? `Ohitetaanko hämyvuorosi? ${next}` : `Ohitetaanko hämyvuorosi? Kierroksen selitykset hylätään. ${next}`,
-            confirmLabel: "Ohita vuoro",
-          },
-        )
-      }
-    >
-      Ohita hämyvuoroni
-    </button>
-  )
-}
-
 function explanationLabel(view: RoomView, e: ExplanationView): string {
   if (e.kind === "correct") return "Oikea vastaus"
   if (e.kind === "hamyFake") return "Oma huijauksesi"
   return nameOf(view, e.authorId)
 }
 
-export function HamyIdle({ view }: { view: RoomView }) {
+export function HamyIdle() {
   const act = useAction()
   return (
     <section className="panel center stack">
@@ -41,7 +20,6 @@ export function HamyIdle({ view }: { view: RoomView }) {
       <button className="btn btn-primary btn-large" onClick={() => act({ type: "startRound" })}>
         Aloita kierros
       </button>
-      <SkipTurn view={view} />
     </section>
   )
 }
@@ -79,7 +57,7 @@ export function HamyWriting({ view }: { view: RoomView }) {
       { type: "closeSubmissions" },
       missing.length > 0
         ? {
-            message: `${missing.map((id) => nameOf(view, id)).join(", ")} ei ole vielä lähettänyt selitystä. Suljetaanko selitykset silti?`,
+            message: "Kaikki eivät ole vielä lähettäneet selityksiään. Suljetaanko selitykset silti?",
             confirmLabel: "Sulje selitykset",
           }
         : undefined,
@@ -89,7 +67,7 @@ export function HamyWriting({ view }: { view: RoomView }) {
     <section className="panel stack">
       <div className="roll">
         <div>
-          <div className="roll-label">Kortin sana</div>
+          <div className="roll-label">Kortin sana nro</div>
           <div className="roll-value">{h.roll}</div>
         </div>
         <button className="btn btn-secondary btn-small" onClick={() => act({ type: "reroll" })}>
@@ -122,7 +100,7 @@ export function HamyWriting({ view }: { view: RoomView }) {
       ) : (
         <form className="stack-small" onSubmit={save}>
           <label className="field">
-            <span>Oikea vastaus omin sanoin</span>
+            <span>Oikea vastaus</span>
             <textarea
               className="input"
               rows={3}
@@ -185,7 +163,6 @@ export function HamyWriting({ view }: { view: RoomView }) {
       {(!saved || editing) && (
         <p className="muted small center">{saved ? "Tallenna muutos ennen kuin suljet selitykset." : "Tallenna oikea vastaus ennen kuin suljet selitykset."}</p>
       )}
-      <SkipTurn view={view} />
     </section>
   )
 }
@@ -259,7 +236,6 @@ export function HamyChecking({ view }: { view: RoomView }) {
       >
         Samanlaiset selitykset
       </button>
-      <SkipTurn view={view} />
     </section>
   )
 }
@@ -270,7 +246,7 @@ export function HamyReading({ view, scoring }: { view: RoomView; scoring: boolea
   return (
     <section className="panel stack">
       <h2>Lue selitykset ääneen</h2>
-      <p className="muted">{scoring ? "Lue numerot mukaan, niin pelaajat voivat arvata numerolla." : "Lue selitykset numeroineen."}</p>
+      {!scoring && <p className="muted">Lue selitykset numeroineen.</p>}
       <ol className="explanations numbered">
         {h.explanations.map((e, i) => (
           <li key={e.id} className={`explanation${e.kind === "correct" ? " explanation-correct" : ""}`}>
