@@ -1,19 +1,21 @@
 :root {
-  --bg: #1e1e3c;
-  --bg-deep: #16162d;
-  --surface: #2a2a52;
-  --surface-2: #34346a;
-  --border: #45458a;
-  --text: #f4f4fb;
-  --muted: #a9a9cc;
-  --accent: #f5c542;
-  --accent-text: #1e1e3c;
-  --correct: #4ade80;
-  --danger: #ff6b6b;
-  --radius: 14px;
-  --radius-small: 10px;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-  color-scheme: dark;
+  --bg: #f1e6cc;
+  --bg-deep: #fbf5e4;
+  --surface: #f7efda;
+  --surface-2: #e8d9b5;
+  --border: #1d1712;
+  --ink: #1d1712;
+  --text: #1d1712;
+  --muted: #6e5c46;
+  --accent: #9b1c1c;
+  --accent-text: #fbf3df;
+  --gold: #c9982f;
+  --correct: #2f6b35;
+  --danger: #b42318;
+  --radius: 0;
+  --radius-small: 0;
+  --shadow: 4px 4px 0 var(--ink);
+  color-scheme: light;
 }
 
 * {
@@ -28,6 +30,11 @@ body {
 }
 
 body {
+  background-image:
+    radial-gradient(ellipse at center, transparent 55%, rgba(120, 84, 30, 0.14) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.32 0 0 0 0 0.12 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-attachment: fixed;
+  min-height: 100vh;
   font-family: "Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 17px;
   line-height: 1.45;
@@ -47,7 +54,7 @@ h1 {
 }
 h2 {
   font-size: 1.05rem;
-  font-weight: 400;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -114,25 +121,49 @@ textarea {
 
 .home-header {
   text-align: center;
-  padding: 24px 0 8px;
+  margin: 12px 6px 4px;
+  padding: 26px 18px 22px;
+  background: var(--bg-deep);
+  border: 5px double var(--ink);
+  box-shadow:
+    0 0 0 4px var(--bg-deep),
+    0 0 0 7px var(--gold),
+    7px 7px 0 4px var(--ink);
 }
 .logo {
   font-family: "Young Serif", Georgia, "Times New Roman", serif;
   font-weight: 400;
-  font-size: 3rem;
-  color: var(--accent);
+  font-size: 3.1rem;
+  color: var(--ink);
   letter-spacing: 0.02em;
+  text-shadow: 3px 3px 0 var(--gold);
   margin-bottom: 12px;
 }
 .home-header .muted {
-  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+.home-header .muted::before,
+.home-header .muted::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--ink);
 }
 
 .card,
 .panel {
   background: var(--surface);
+  border: 2px solid var(--ink);
   border-radius: var(--radius);
   padding: 20px;
+  box-shadow: 4px 4px 0 var(--gold);
 }
 .card {
   display: flex;
@@ -150,7 +181,8 @@ textarea {
 /* ---- Controls ---- */
 
 .btn {
-  border: none;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
   border-radius: var(--radius-small);
   padding: 13px 20px;
   font-weight: 600;
@@ -161,20 +193,23 @@ textarea {
     background 0.15s;
 }
 .btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: translate(3px, 3px);
+  box-shadow: none;
 }
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--accent);
+  background: var(--ink);
   color: var(--accent-text);
+  box-shadow: 3px 3px 0 var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 .btn-secondary {
-  background: var(--surface-2);
+  background: var(--bg-deep);
   color: var(--text);
-  border: 1px solid var(--border);
 }
 .btn-danger {
   background: var(--danger);
@@ -183,7 +218,8 @@ textarea {
 .btn-danger-outline {
   background: transparent;
   color: var(--danger);
-  border: 1px solid var(--danger);
+  border-color: var(--danger);
+  box-shadow: 3px 3px 0 var(--danger);
 }
 .btn-block {
   width: 100%;
@@ -218,7 +254,6 @@ textarea {
   color: var(--text);
   width: 40px;
   height: 40px;
-  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -254,8 +289,10 @@ textarea {
   letter-spacing: 0.08em;
 }
 .input-small {
-  width: 84px;
+  width: 64px;
+  padding: 6px 8px;
   text-align: center;
+  flex-shrink: 0;
 }
 
 .field {
@@ -292,9 +329,7 @@ textarea {
 .toggle-switch {
   width: 48px;
   height: 28px;
-  border-radius: 14px;
-  background: var(--bg-deep);
-  border: 2px solid var(--border);
+  background: #c9b994;
   position: relative;
   flex-shrink: 0;
   transition: background 0.15s;
@@ -302,23 +337,19 @@ textarea {
 .toggle-switch::after {
   content: "";
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--muted);
-  transition:
-    transform 0.15s,
-    background 0.15s;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  background: var(--bg-deep);
+  box-shadow: 0 1px 2px rgba(29, 23, 18, 0.35);
+  transition: transform 0.15s;
 }
 .toggle input:checked + .toggle-switch {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--correct);
 }
 .toggle input:checked + .toggle-switch::after {
   transform: translateX(20px);
-  background: var(--accent-text);
 }
 .toggle input:focus-visible + .toggle-switch {
   outline: 2px solid var(--accent);
@@ -336,7 +367,7 @@ textarea {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--bg-deep);
   border: 1px solid var(--border);
   font-size: 0.92rem;
@@ -360,7 +391,7 @@ textarea {
 .toggle-chip {
   border: 1px solid var(--border);
   background: transparent;
-  border-radius: 999px;
+  border-radius: 0;
   padding: 6px 14px;
   cursor: pointer;
   font-weight: 500;
@@ -369,7 +400,7 @@ textarea {
 .toggle-chip.on {
   background: var(--correct);
   border-color: var(--correct);
-  color: #0b2b16;
+  color: var(--accent-text);
 }
 .tag {
   font-size: 0.8rem;
@@ -383,7 +414,7 @@ textarea {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--surface-2);
   color: var(--muted);
   margin-left: 6px;
@@ -402,7 +433,6 @@ textarea {
   background: var(--surface-2);
   border-left: 4px solid var(--accent);
   padding: 10px 14px;
-  border-radius: 6px;
 }
 
 .offline-dot,
@@ -474,7 +504,6 @@ textarea {
   width: 20px;
   height: 2px;
   background: var(--text);
-  border-radius: 2px;
 }
 
 .game-main {
@@ -490,7 +519,10 @@ textarea {
   padding: 40px 20px;
 }
 .waiting h2 {
-  font-size: 1.35rem;
+  font-size: 1.1rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .roll {
@@ -530,7 +562,7 @@ textarea {
   gap: 8px;
 }
 .explanation-correct {
-  border-color: rgba(74, 222, 128, 0.35);
+  border-color: rgba(47, 107, 53, 0.4);
 }
 .explanation-marked {
   border-color: var(--correct);
@@ -561,7 +593,6 @@ textarea {
   background: var(--bg-deep);
   border-left: 4px solid var(--accent);
   padding: 12px 16px;
-  border-radius: 6px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -681,7 +712,6 @@ textarea {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 8px;
   text-align: left;
 }
 .standing-highlight {
@@ -712,8 +742,11 @@ textarea {
 }
 
 .winner h1 {
-  font-size: 2rem;
-  color: var(--accent);
+  font-family: "Young Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: 2.2rem;
+  color: var(--ink);
+  text-shadow: 3px 3px 0 var(--gold);
 }
 .trophy {
   font-size: 4rem;
@@ -729,7 +762,7 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(14, 14, 32, 0.9);
+  background: rgba(241, 230, 204, 0.95);
   padding: 24px;
   animation: fade-in 0.2s ease-out both;
   cursor: pointer;
@@ -743,7 +776,7 @@ textarea {
   font-weight: 800;
   color: var(--accent);
   line-height: 1;
-  text-shadow: 0 6px 30px rgba(245, 197, 66, 0.45);
+  text-shadow: 5px 5px 0 var(--gold);
 }
 .points-reasons {
   margin-top: 12px;
@@ -777,7 +810,7 @@ textarea {
 .drawer-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(29, 23, 18, 0.45);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s;
@@ -788,6 +821,7 @@ textarea {
   pointer-events: auto;
 }
 .drawer {
+  border-left: 2px solid var(--ink);
   position: fixed;
   top: 0;
   right: 0;
@@ -812,6 +846,11 @@ textarea {
   justify-content: space-between;
   padding: 12px 16px;
   border-bottom: 1px solid var(--surface-2);
+}
+.drawer-title {
+  font-family: "Young Serif", Georgia, serif;
+  font-size: 1.4rem;
+  text-shadow: 2px 2px 0 var(--gold);
 }
 .drawer-body {
   overflow-y: auto;
@@ -909,7 +948,6 @@ textarea {
   color: var(--accent);
 }
 .qr {
-  border-radius: 10px;
   background: #fff;
 }
 .invite-url {
@@ -939,7 +977,7 @@ textarea {
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(29, 23, 18, 0.5);
   z-index: 60;
   display: flex;
   align-items: center;
@@ -948,6 +986,7 @@ textarea {
   animation: fade-in 0.15s both;
 }
 .dialog {
+  border: 2px solid var(--ink);
   background: var(--surface);
   border-radius: var(--radius);
   padding: 22px;
@@ -1020,11 +1059,11 @@ textarea {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 2px dashed #ff9f43;
-  background: #2b1d0e;
+  border: 2px dashed #e07b1a;
+  background: #ffe9cc;
   font-size: 1.3rem;
   cursor: pointer;
-  opacity: 0.85;
+  opacity: 0.9;
 }
 .debug-panel {
   position: fixed;
@@ -1035,6 +1074,8 @@ textarea {
   max-height: 75vh;
   overflow-y: auto;
   background: #1a130b;
+  color: #f3e6cf;
+  --muted: #c4ad88;
   border: 2px dashed #ff9f43;
   border-radius: 12px;
   padding: 12px 14px;
@@ -1103,4 +1144,7 @@ textarea {
   padding: 5px 10px;
   cursor: pointer;
   font-size: 0.8rem;
+}
+.debug-panel .icon-button {
+  color: inherit;
 }

@@ -1,6 +1,6 @@
 import confetti from "canvas-confetti"
 
-const colors = ["#f5c542", "#ff7a59", "#7dd3fc", "#a78bfa", "#ffffff"]
+const colors = ["#c9982f", "#e2b64a", "#9b1c1c", "#1d1712", "#2f6b35"]
 
 export function celebrate(big = false) {
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
