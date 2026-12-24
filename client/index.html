@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f1e6cc" />
+    <script>
+      // Apply the colour theme before first paint. Keep in sync with src/theme.ts.
+      try {
+        var t = localStorage.getItem("rappakalja.theme")
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+        document.documentElement.dataset.theme = t
+        if (t === "dark") document.querySelector('meta[name="theme-color"]').content = "#17120d"
+      } catch (e) {}
+    </script>
     <meta name="description" content="Pelaa Rappakaljaa ilman kyniä ja paperia." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- Fonts. Young Serif for the logo and big headings, Lexend for everything else. -->

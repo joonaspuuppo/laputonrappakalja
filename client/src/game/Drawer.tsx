@@ -8,6 +8,7 @@ import { useConfirm } from "../components/ConfirmDialog"
 import Rules from "../components/Rules"
 import SettingsForm from "../components/SettingsForm"
 import { useToast } from "../components/Toasts"
+import { useTheme } from "../theme"
 import Standings from "./Standings"
 import { useAction } from "./util"
 
@@ -23,6 +24,7 @@ type Section = "scores" | "players" | "invite" | "settings" | "rules"
 export default function Drawer({ view, open, onClose, onLeave }: Props) {
   const act = useAction()
   const confirm = useConfirm()
+  const [theme, setTheme] = useTheme()
   const [section, setSection] = useState<Section | null>(view.settings.scoring ? "scores" : "players")
 
   useEffect(() => {
@@ -40,6 +42,15 @@ export default function Drawer({ view, open, onClose, onLeave }: Props) {
       <aside className={`drawer${open ? " open" : ""}`} aria-hidden={!open} aria-label="Valikko">
         <div className="drawer-header">
           <span className="drawer-title">Rappakalja</span>
+          <label className="toggle theme-toggle">
+            <input
+              type="checkbox"
+              aria-label="Tumma tila"
+              checked={theme === "dark"}
+              onChange={(e) => setTheme(e.target.checked ? "dark" : "light")}
+            />
+            <span className="toggle-switch" aria-hidden="true" />
+          </label>
           <button className="icon-button" onClick={onClose} aria-label="Sulje valikko">
             ✕
           </button>
