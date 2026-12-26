@@ -1,12 +1,14 @@
 # Rappakalja
 
-A web app for playing the board game Rappakalja without pens and paper slips. Players still use the physical cards; the board is optional. The full design is in [docs/SPEC.md](docs/SPEC.md).
+A web app for playing the board game Rappakalja without pens and paper slips. Players use the physical cards or an optional built-in word list; the board is optional. The full design is in [docs/SPEC.md](docs/SPEC.md).
 
 ## Stack
 
 - **client/**: React + Vite front end, in TypeScript
 - **server/**: Node + Express + Socket.IO. Rooms are kept in memory.
 - **shared/**: protocol types and the scoring rules, used by both sides
+
+The word list in [server/words.json](server/words.json) is selected and adapted from [Wikisanakirja](https://fi.wiktionary.org) and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 ## Development
 

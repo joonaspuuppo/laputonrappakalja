@@ -4,7 +4,7 @@ Status: first version implemented. This document records the decisions for the r
 
 ## Purpose
 
-A web app that makes playing Rappakalja more convenient for friends and family: no pens, no paper slips, and no manual score keeping. Players still use the physical cards. The board is optional: the app must work fully without it.
+A web app that makes playing Rappakalja more convenient for friends and family: no pens, no paper slips, and no manual score keeping. Players use the physical cards by default, or an optional built-in word list. The board is optional: the app must work fully without it.
 
 ## Guiding principles
 
@@ -33,6 +33,16 @@ A web app that makes playing Rappakalja more convenient for friends and family: 
 7. **Next round.** The hämy role passes to the next player.
 
 Explainers' screens never show other players' explanations. The server sends explanation contents only to the hämy.
+
+### With the built-in word list
+
+If the room setting is on, the game is played without the physical cards:
+
+- Instead of a number, the app draws a word and its explanation from [server/words.json](../server/words.json). Old and modern words are drawn equally often, and a used or skipped word doesn't appear again in the same room (unless the whole list runs out).
+- Only the hämy receives the drawn word. The word can't be edited. Its explanation prefills the correct explanation input, which stays editable. Nothing is shared or saved until the hämy does it with the usual buttons.
+- The hämy can skip the word and get a new one. That clears the shared word and the saved explanations.
+- The words come from Wikisanakirja (CC BY-SA 4.0). The attribution is in the drawer's "Tietoja" (about) section.
+- Words should be obscure but not all old. Medical diagnoses, violence, war, racism and discrimination are left out.
 
 ### Without scoring
 
@@ -149,13 +159,15 @@ Everything that isn't part of the round itself lives in one drawer, opened from 
 3. **Kutsu:** the room code, join link and QR code.
 4. **Asetukset:** room settings, which any player can change.
 5. **Säännöt:** the rules summary.
-6. **Lopeta peli:** end the game for everyone, after a confirmation dialog.
-7. **Poistu pelistä:** leave the game yourself.
+6. **Tietoja:** links to the author's site and the source code, and attribution for the word list.
+7. **Lopeta peli:** end the game for everyone, after a confirmation dialog.
+8. **Poistu pelistä:** leave the game yourself.
 
 ## Room settings
 
 | Setting | Default |
 |---|---|
+| Words from the app instead of the cards | Off |
 | Scoring in the app | On |
 | Points to win (scoring only) | None, so the game is open-ended |
 | Hämy adds their own fake explanation | Off |
@@ -250,10 +262,5 @@ Everything that isn't part of the round itself lives in one drawer, opened from 
 ## Ideas for later
 
 - **Post-game summary:** an expanded game over screen with the final score, the best-scoring explanations and similar highlights.
-- **Built-in word list:** play without the physical cards, using [server/words.json](../server/words.json) (the list exists but isn't connected to the game yet).
-  - Opt-in: a setting when creating a new game, off by default. The game still uses the cards by default.
-  - When it's on, the hämy's word and correct explanation inputs are filled in automatically. They stay editable, and nothing is submitted until the hämy does it.
-  - Show attribution in the app: the words and explanations come from Wikisanakirja (CC BY-SA 4.0) and have been selected and partly shortened.
-  - Clean up the list first: remove words that are too easy (such as *sankko*, *karjeta*, *ristetä*, *visu*), fix wrong `era` labels (such as *telso*, *syteä*, *teljo*, *niverä*), and simplify explanations that are hard to read aloud (such as *guiro*, *lejeerinki*).
 - **Marking words as too easy:** let players mark a word they consider too easy, so the marked words can be reviewed later and possibly cut from the list. Rooms are only kept in memory, so the marks need some form of lasting storage.
 - **New name for the game:** consider renaming the app to avoid rights issues, since the word list makes it playable without buying the physical game. The name could still be reminiscent of Rappakalja, for example something beer-related.

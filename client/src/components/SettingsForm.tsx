@@ -38,6 +38,12 @@ export default function SettingsForm({ settings, onChange }: Props) {
   return (
     <div className="settings">
       <Toggle
+        label="Sanat sovelluksesta"
+        hint="Pelaa ilman kortteja: hämy saa sanan ja sen selityksen valmiina."
+        checked={settings.wordList}
+        onChange={(wordList) => onChange({ wordList })}
+      />
+      <Toggle
         label="Pisteenlasku"
         hint="Hämy kirjaa arvaukset ja sovellus laskee pisteet."
         checked={settings.scoring}

@@ -5,24 +5,33 @@ export default function Rules({ settings }: { settings?: RoomSettings }) {
   const all = !settings
   const scoring = all || settings.scoring
   const hamyFake = all || settings.hamyFake
+  const wordList = !all && settings.wordList
   const funniest = all || (settings.scoring && settings.funniestVote)
 
   return (
     <div className="rules">
       <p>
         Rappakaljassa keksitään uskottavia selityksiä oudoille sanoille ja yritetään saada muut uskomaan niihin. Joka
-        kierroksella yksi pelaajista on <strong>hämy</strong>, joka lukee kortin ja johtaa kierrosta.
+        kierroksella yksi pelaajista on <strong>hämy</strong>, joka lukee sanan ja johtaa kierrosta.
       </p>
 
       <h3>Kierroksen kulku</h3>
       <ol>
         <li>
-          Hämy nostaa kortin. Sovellus arpoo hämylle numeron 1–5, joka kertoo, mikä kortin sanoista on vuorossa.
-          Kysymysmerkillä (?) hämy saa valita sanan vapaasti. Hämy lukee sanan ääneen.
+          {wordList ? (
+            "Hämy saa sovelluksesta sanan ja sen oikean selityksen. Sanan voi ohittaa, jolloin tilalle arvotaan uusi. "
+          ) : (
+            <>
+              Hämy nostaa kortin. Sovellus arpoo hämylle numeron 1–5, joka kertoo, mikä kortin sanoista on vuorossa.
+              Kysymysmerkillä (?) hämy saa valita sanan vapaasti.{" "}
+              {all && "Jos asetus on päällä, sana ja sen selitys tulevat kortin sijaan sovelluksesta. "}
+            </>
+          )}
+          Hämy lukee sanan ääneen.
         </li>
         <li>
           Muut keksivät sanalle selityksen ja lähettävät sen sovelluksella. Jos tiedät oikean vastauksen, kirjoita se!
-          Hämy kirjoittaa kortin oikean vastauksen omin sanoin.
+          {wordList ? "Hämy tarkistaa oikean vastauksen ja muokkaa sitä halutessaan." : "Hämy kirjoittaa kortin oikean vastauksen omin sanoin."}
           {hamyFake && <> {all && "Jos asetus on päällä, "}hämy voi lisätä joukkoon myös oman huijausselityksensä.</>}
         </li>
         {scoring && (
@@ -63,11 +72,11 @@ export default function Rules({ settings }: { settings?: RoomSettings }) {
           <ul>
             <li>
               Jos kaksi tai useampi pelaaja kirjoittaa oikean vastauksen, kierros keskeytetään. He saavat kukin <strong>2
-              pistettä</strong>, ja sama hämy nostaa uuden kortin.
+              pistettä</strong>, ja sama hämy {wordList ? "saa uuden sanan" : "nostaa uuden kortin"}.
             </li>
             <li>
-              Jos kaksi tai useampi pelaaja kirjoittaa saman huijausselityksen, kierros keskeytetään ja sama hämy nostaa
-              uuden kortin. Oikean vastauksen kirjoittaneet saavat silti pisteensä.
+              Jos kaksi tai useampi pelaaja kirjoittaa saman huijausselityksen, kierros keskeytetään ja sama hämy{" "}
+              {wordList ? "saa uuden sanan" : "nostaa uuden kortin"}. Oikean vastauksen kirjoittaneet saavat silti pisteensä.
             </li>
           </ul>
 

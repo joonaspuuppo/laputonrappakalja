@@ -7,6 +7,7 @@ const expected: Record<string, { phase: string; viewerIsHamy: boolean }> = {
   "writing-hamy": { phase: "writing", viewerIsHamy: true },
   "writing-explainer": { phase: "writing", viewerIsHamy: false },
   "writing-no-word": { phase: "writing", viewerIsHamy: false },
+  "writing-word-list": { phase: "writing", viewerIsHamy: true },
   checking: { phase: "checking", viewerIsHamy: true },
   "reading-correct-writer": { phase: "reading", viewerIsHamy: false },
   guessing: { phase: "guessing", viewerIsHamy: true },

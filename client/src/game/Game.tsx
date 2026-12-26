@@ -107,9 +107,10 @@ function PhaseContent({ view, isHamy, scoring }: { view: RoomView; isHamy: boole
   }
   switch (view.phase) {
     case "idle":
-      return <HamyIdle />
+      return <HamyIdle view={view} />
     case "writing":
-      return <HamyWriting key={view.roundId} view={view} />
+      // A newly drawn word starts over with fresh inputs.
+      return <HamyWriting key={`${view.roundId}:${view.hamy?.suggestion?.word ?? ""}`} view={view} />
     case "checking":
       return <HamyChecking view={view} />
     case "reading":

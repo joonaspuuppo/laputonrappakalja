@@ -8,6 +8,8 @@ export interface RoomSettings {
   pointsToWin: number | null
   hamyFake: boolean
   funniestVote: boolean
+  /** Words come from the built-in list instead of the physical cards. */
+  wordList: boolean
 }
 
 export const DEFAULT_SETTINGS: RoomSettings = {
@@ -15,6 +17,7 @@ export const DEFAULT_SETTINGS: RoomSettings = {
   pointsToWin: null,
   hamyFake: false,
   funniestVote: false,
+  wordList: false,
 }
 
 export const LIMITS = {
@@ -63,9 +66,17 @@ export interface RoundResultView {
   explanations: { authorId: string; kind: ExplanationKind; text: string }[]
 }
 
+/** A word drawn from the built-in list. */
+export interface WordSuggestion {
+  word: string
+  explanation: string
+}
+
 /** Round details only the hämy receives. */
 export interface HamyRoundView {
   roll: Roll
+  /** The word to play and a prefilled explanation when the word list is on; null when playing with cards. */
+  suggestion: WordSuggestion | null
   submittedIds: string[]
   expectedIds: string[]
   /** The hämy's saved correct explanation, or null if not saved yet this round. */
@@ -107,6 +118,7 @@ export interface RoomView {
 
 export type Action =
   | { type: "startRound" }
+  /** Rolls a new card number, or draws a new word when the word list is on. */
   | { type: "reroll" }
   /** Hämy shares the word with the explainers; an empty word removes it. */
   | { type: "setWord"; word: string }

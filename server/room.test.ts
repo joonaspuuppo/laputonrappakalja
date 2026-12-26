@@ -112,6 +112,44 @@ describe("Room", () => {
     expect(room.view(ids.H).hamy!.explanations.find((e) => e.kind === "correct")!.text).toBe("toka")
   })
 
+  it("suggests a word to the hämy only, without sharing or saving it, when the word list is on", () => {
+    const { room, ids } = setup(["H", "A"], { wordList: true })
+    room.apply(ids.H, { type: "startRound" })
+    const v = room.view(ids.H)
+    const first = v.hamy!.suggestion!
+    expect(first.word).toBeTruthy()
+    expect(first.explanation).toBeTruthy()
+    expect(v.word).toBeNull()
+    expect(v.hamy!.correctText).toBeNull()
+    expect(JSON.stringify(room.view(ids.A))).not.toContain(first.explanation)
+    expect(() => room.apply(ids.H, { type: "closeSubmissions" })).toThrow(GameError)
+
+    // The word can be shared but not changed; the explanation can be edited.
+    expect(() => room.apply(ids.H, { type: "setWord", word: "oma sana" })).toThrow(GameError)
+    room.apply(ids.H, { type: "setWord", word: first.word })
+    expect(room.view(ids.A).word).toBe(first.word)
+    room.apply(ids.H, { type: "submitHamy", correctText: "muokattu", hamyFakeText: "" })
+    expect(room.view(ids.H).hamy!.correctText).toBe("muokattu")
+    room.apply(ids.H, { type: "reroll" })
+    const redrawn = room.view(ids.H)
+    expect(redrawn.hamy!.suggestion!.word).not.toBe(first.word)
+    expect(redrawn.word).toBeNull()
+    expect(redrawn.hamy!.correctText).toBeNull()
+  })
+
+  it("plays with cards by default, and applies the word list from the next round", () => {
+    const { room, ids } = setup(["H", "A"])
+    room.apply(ids.H, { type: "startRound" })
+    expect(room.view(ids.H).hamy!.suggestion).toBeNull()
+    const result = room.apply(ids.A, { type: "updateSettings", settings: { wordList: true } })
+    expect(result.notice).toContain("sanat sovelluksesta päälle")
+    room.apply(ids.H, { type: "reroll" })
+    expect(room.view(ids.H).hamy!.suggestion).toBeNull()
+    room.apply(ids.H, { type: "skipTurn" })
+    room.apply(ids.A, { type: "startRound" })
+    expect(room.view(ids.A).hamy!.suggestion).not.toBeNull()
+  })
+
   it("shows authors without scoring and ends the round without points", () => {
     const { room, ids } = setup(["H", "A"], { scoring: false })
     writeRound(room, ids.H, { [ids.A]: "selitys" })

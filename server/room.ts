@@ -8,8 +8,10 @@ import {
   type RoomSettings,
   type RoomView,
   type RoundResultView,
+  type WordSuggestion,
 } from "../shared/protocol"
 import { scoreCancelledRound, scoreRound, type ScoreEntry } from "../shared/scoring"
+import { WordDeck } from "./words"
 
 /** A disconnected player counts as away (skipped, replaceable as hämy) after this long. */
 export const AWAY_AFTER_MS = 60_000
@@ -32,6 +34,7 @@ interface Player {
 interface Round {
   settings: RoomSettings
   roll: Roll
+  suggestion: WordSuggestion | null
   word: string | null
   submissions: Map<string, string>
   correctText: string | null
@@ -83,7 +86,7 @@ export function cleanSettings(input: unknown, base: RoomSettings): RoomSettings 
   if (typeof input !== "object" || input === null) throw new GameError("Virheelliset asetukset.")
   const s = input as Partial<Record<keyof RoomSettings, unknown>>
   const result = { ...base }
-  for (const key of ["scoring", "hamyFake", "funniestVote"] as const) {
+  for (const key of ["scoring", "hamyFake", "funniestVote", "wordList"] as const) {
     if (s[key] !== undefined) {
       if (typeof s[key] !== "boolean") throw new GameError("Virheelliset asetukset.")
       result[key] = s[key]
@@ -111,6 +114,7 @@ export class Room {
   private resultSeq = 0
   private roundSeq = 0
   private winners: string[] = []
+  private deck = new WordDeck()
   /** Points-to-win target that has already been announced, so it isn't announced twice. */
   private announcedTarget: number | null = null
 
@@ -268,13 +272,22 @@ export class Room {
         this.startRound()
         return {}
 
-      case "reroll":
+      case "reroll": {
         requirePhase("writing")
         requireHamy()
-        round().roll = ROLLS[randomInt(ROLLS.length)]
-        // A new number means a different word on the card.
-        round().word = null
+        const r = round()
+        if (r.settings.wordList) {
+          r.suggestion = this.deck.draw()
+          // Saved explanations belong to the previous word.
+          r.correctText = null
+          r.hamyFakeText = null
+        } else {
+          r.roll = ROLLS[randomInt(ROLLS.length)]
+        }
+        // Either way the word changes.
+        r.word = null
         return {}
+      }
 
       case "setWord": {
         requirePhase("writing")
@@ -282,6 +295,8 @@ export class Room {
         if (typeof action.word !== "string") throw new GameError("Virheellinen sana.")
         const word = action.word.trim()
         if (word.length > LIMITS.wordLength) throw new GameError(`Sana saa olla enintään ${LIMITS.wordLength} merkkiä.`)
+        const { suggestion } = round()
+        if (suggestion && word && word !== suggestion.word) throw new GameError("Sovelluksen antamaa sanaa ei voi muokata.")
         round().word = word || null
         return {}
       }
@@ -347,9 +362,10 @@ export class Room {
           const entries = scoreCancelledRound(this.resultPlayerIds(), [...r.correctWriterIds])
           this.applyResult(entries, true, r)
         }
+        const next = this.settings.wordList ? "Hämy saa uuden sanan." : "Hämy nostaa uuden kortin."
         const reason = action.reason === "duplicates" ? "samanlaisten selitysten takia" : "useamman oikean vastauksen takia"
         this.startRound()
-        return { notice: `Kierros keskeytettiin ${reason}. Hämy nostaa uuden kortin.` }
+        return { notice: `Kierros keskeytettiin ${reason}. ${next}` }
       }
 
       case "startReading": {
@@ -523,6 +539,7 @@ export class Room {
     this.round = {
       settings: { ...this.settings },
       roll: ROLLS[randomInt(ROLLS.length)],
+      suggestion: this.settings.wordList ? this.deck.draw() : null,
       word: null,
       submissions: new Map(),
       correctText: null,
@@ -596,6 +613,7 @@ export class Room {
         : r.explanations
       hamy = {
         roll: r.roll,
+        suggestion: r.suggestion,
         submittedIds: [...r.submissions.keys()],
         correctText: r.correctText,
         hamyFakeText: r.hamyFakeText,
@@ -647,5 +665,6 @@ function describeSettingChanges(before: RoomSettings, after: RoomSettings): stri
   }
   if (before.hamyFake !== after.hamyFake) changes.push(`hämyn oma selitys ${onOff(after.hamyFake)}`)
   if (before.funniestVote !== after.funniestVote) changes.push(`hauskimman selityksen äänestys ${onOff(after.funniestVote)}`)
+  if (before.wordList !== after.wordList) changes.push(`sanat sovelluksesta ${onOff(after.wordList)}`)
   return changes.join(", ")
 }

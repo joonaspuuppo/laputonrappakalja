@@ -69,7 +69,10 @@ class Table {
   write(missing = 0, word = true) {
     this.round++
     this.do(this.hamy, { type: "startRound" })
-    if (word) this.do(this.hamy, { type: "setWord", word: WORDS[this.round % WORDS.length] })
+    if (word) {
+      const suggestion = this.room.view(this.hamy).hamy!.suggestion
+      this.do(this.hamy, { type: "setWord", word: suggestion?.word ?? WORDS[this.round % WORDS.length] })
+    }
     const others = this.others()
     others.slice(0, others.length - missing).forEach((id, i) => {
       this.do(id, { type: "submit", text: FAKES[(this.round * 3 + i) % FAKES.length] })
@@ -185,6 +188,16 @@ const SCENARIOS: Scenario[] = [
     build: (store) => {
       const t = new Table(store).playRounds(1).write(1, false)
       return t.done(t.nonSubmitter())
+    },
+  },
+  {
+    id: "writing-word-list",
+    title: "Writing (word list)",
+    description: "Hämy with a word from the built-in list. Nothing shared or saved yet.",
+    build: (store) => {
+      const t = new Table(store, { wordList: true }).playRounds(1)
+      t.do(t.hamy, { type: "startRound" })
+      return t.done(t.hamy)
     },
   },
   {

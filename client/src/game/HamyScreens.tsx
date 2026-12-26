@@ -11,12 +11,12 @@ function explanationLabel(view: RoomView, e: ExplanationView): string {
   return nameOf(view, e.authorId)
 }
 
-export function HamyIdle() {
+export function HamyIdle({ view }: { view: RoomView }) {
   const act = useAction()
   return (
     <section className="panel center stack">
       <h1>Olet hämy</h1>
-      <p className="muted">Nosta kortti ja aloita kierros, kun kaikki ovat valmiita.</p>
+      <p className="muted">{view.settings.wordList ? "Aloita kierros" : "Nosta kortti ja aloita kierros"}, kun kaikki ovat valmiita.</p>
       <button className="btn btn-primary btn-large" onClick={() => act({ type: "startRound" })}>
         Aloita kierros
       </button>
@@ -88,16 +88,42 @@ function HamyWord({ view }: { view: RoomView }) {
   )
 }
 
+/** A word from the built-in list: it can be shared or skipped, but not edited. */
+function ListWord({ word, shared }: { word: string; shared: boolean }) {
+  const act = useAction()
+  const [busy, setBusy] = useState(false)
+  const share = async () => {
+    setBusy(true)
+    await act({ type: "setWord", word })
+    setBusy(false)
+  }
+  return (
+    <div className="shared-word">
+      <div>
+        <div className="roll-label">{shared ? "Sana näkyy selittäjille" : "Sana"}</div>
+        <div className="shared-word-text">{word}</div>
+      </div>
+      {!shared && (
+        <button className="btn btn-secondary btn-small" disabled={busy} onClick={share}>
+          Näytä selittäjille
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function HamyWriting({ view }: { view: RoomView }) {
   const act = useAction()
   const toast = useToast()
   const h = view.hamy!
   const settings = view.roundSettings!
   const saved = h.correctText !== null
-  const correctKey = `${view.code}:${view.roundId}:correct`
-  const fakeKey = `${view.code}:${view.roundId}:fake`
+  const suggestion = h.suggestion
+  const draftKey = `${view.code}:${view.roundId}:${suggestion ? `${suggestion.word}:` : ""}`
+  const correctKey = `${draftKey}correct`
+  const fakeKey = `${draftKey}fake`
   const [editing, setEditing] = useState(!saved)
-  const [correct, setCorrect] = useState(() => h.correctText ?? drafts.get(correctKey))
+  const [correct, setCorrect] = useState(() => h.correctText ?? (drafts.get(correctKey) || suggestion?.explanation || ""))
   const [fake, setFake] = useState(() => h.hamyFakeText ?? drafts.get(fakeKey))
   const [busy, setBusy] = useState(false)
   const submitted = new Set(h.submittedIds)
@@ -129,18 +155,40 @@ export function HamyWriting({ view }: { view: RoomView }) {
 
   return (
     <section className="panel stack">
-      <div className="roll">
-        <div>
-          <div className="roll-label">Kortin sana nro</div>
-          <div className="roll-value">{h.roll}</div>
+      {suggestion ? (
+        <div className="roll">
+          <p className="muted small">Lue sana ääneen ja näytä se selittäjille. Voit muokata selitystä tarvittaessa.</p>
+          <button
+            className="btn btn-secondary btn-small"
+            onClick={() =>
+              act(
+                { type: "reroll" },
+                view.word !== null || h.submittedIds.length > 0
+                  ? {
+                      message: "Ohitetaanko sana ja arvotaanko uusi? Muut ovat ehkä jo alkaneet selittää nykyistä. Kerro heille uusi sana.",
+                      confirmLabel: "Ohita sana",
+                    }
+                  : undefined,
+              )
+            }
+          >
+            Ohita sana
+          </button>
         </div>
-        <button className="btn btn-secondary btn-small" onClick={() => act({ type: "reroll" })}>
-          Arvo uudelleen
-        </button>
-      </div>
-      {h.roll === "?" && <p className="muted">Kysymysmerkki: valitse kortista vapaasti mikä tahansa sana.</p>}
+      ) : (
+        <div className="roll">
+          <div>
+            <div className="roll-label">Kortin sana nro</div>
+            <div className="roll-value">{h.roll}</div>
+          </div>
+          <button className="btn btn-secondary btn-small" onClick={() => act({ type: "reroll" })}>
+            Arvo uudelleen
+          </button>
+        </div>
+      )}
+      {!suggestion && h.roll === "?" && <p className="muted">Kysymysmerkki: valitse kortista vapaasti mikä tahansa sana.</p>}
 
-      <HamyWord view={view} />
+      {suggestion ? <ListWord word={suggestion.word} shared={view.word !== null} /> : <HamyWord view={view} />}
 
       {saved && !editing ? (
         <div className="stack-small">
@@ -237,6 +285,8 @@ export function HamyChecking({ view }: { view: RoomView }) {
   const act = useAction()
   const h = view.hamy!
   const marked = new Set(h.correctWriterIds)
+  // Cancelling starts a new round with the room's latest settings.
+  const wordList = view.settings.wordList
   const order = { correct: 0, hamyFake: 1, player: 2 }
   const explanations = [...h.explanations].sort((a, b) => order[a.kind] - order[b.kind])
 
@@ -274,12 +324,12 @@ export function HamyChecking({ view }: { view: RoomView }) {
         <p className="info">{nameOf(view, [...marked][0])} saa 2 pistettä eikä arvaa tällä kierroksella. Hänen selitystään ei lueta.</p>
       )}
       {marked.size >= 2 && (
-        <p className="info">Useampi oikea vastaus: kierros keskeytetään. Oikein vastanneet saavat 2 pistettä ja nostat uuden kortin.</p>
+        <p className="info">Useampi oikea vastaus: kierros keskeytetään. Oikein vastanneet saavat 2 pistettä ja {wordList ? "saat uuden sanan" : "nostat uuden kortin"}.</p>
       )}
 
       {marked.size >= 2 ? (
         <button className="btn btn-primary btn-block" onClick={() => act({ type: "cancelRound", reason: "multipleCorrect" })}>
-          Keskeytä kierros ja nosta uusi kortti
+          {wordList ? "Keskeytä kierros ja vaihda sana" : "Keskeytä kierros ja nosta uusi kortti"}
         </button>
       ) : (
         <button className="btn btn-primary btn-block" onClick={() => act({ type: "startReading" })}>
@@ -293,7 +343,8 @@ export function HamyChecking({ view }: { view: RoomView }) {
             { type: "cancelRound", reason: "duplicates" },
             {
               message:
-                "Keskeytetäänkö kierros samanlaisten selitysten takia? Nostat uuden kortin." +
+                "Keskeytetäänkö kierros samanlaisten selitysten takia? " +
+                (wordList ? "Saat uuden sanan." : "Nostat uuden kortin.") +
                 (marked.size > 0 ? " Oikein vastanneet saavat silti pisteensä." : ""),
               confirmLabel: "Keskeytä kierros",
             },

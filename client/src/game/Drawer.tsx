@@ -6,6 +6,7 @@ import QRCode from "qrcode"
 import type { PlayerView, RoomSettings, RoomView } from "../../../shared/protocol"
 import { useConfirm } from "../components/ConfirmDialog"
 import Rules from "../components/Rules"
+import About from "../components/About"
 import SettingsForm from "../components/SettingsForm"
 import { useToast } from "../components/Toasts"
 import { useTheme } from "../theme"
@@ -19,7 +20,7 @@ interface Props {
   onLeave: () => void
 }
 
-type Section = "scores" | "players" | "invite" | "settings" | "rules"
+type Section = "scores" | "players" | "invite" | "settings" | "rules" | "about"
 
 export default function Drawer({ view, open, onClose, onLeave }: Props) {
   const act = useAction()
@@ -73,6 +74,9 @@ export default function Drawer({ view, open, onClose, onLeave }: Props) {
           </DrawerSection>
           <DrawerSection title="Säännöt" open={section === "rules"} onToggle={() => toggle("rules")}>
             <Rules settings={view.settings} />
+          </DrawerSection>
+          <DrawerSection title="Tietoja" open={section === "about"} onToggle={() => toggle("about")}>
+            <About />
           </DrawerSection>
 
           <div className="drawer-actions">
