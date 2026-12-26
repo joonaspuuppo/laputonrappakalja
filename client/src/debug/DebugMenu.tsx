@@ -33,13 +33,14 @@ export default function DebugMenu({ view, onLoaded, onSwitch }: Props) {
   }, [open])
   const [scenarios, setScenarios] = useState<DebugScenarioInfo[] | null>(null)
 
+  // Fetched on every open, so the list follows server restarts with changed scenarios.
   useEffect(() => {
-    if (!open || scenarios) return
+    if (!open) return
     request("debug:scenarios", null).then((res) => {
       if (res.ok) setScenarios(res.scenarios)
       else toast(`Debug tools unavailable: ${res.error}. Is the server running with --debug (npm run dev)?`, true)
     })
-  }, [open, scenarios, toast])
+  }, [open, toast])
 
   const load = async (id: string) => {
     const res = await request("debug:load", { id })

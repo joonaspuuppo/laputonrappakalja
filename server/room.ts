@@ -579,7 +579,7 @@ export class Room {
       if (p) p.score += e.points
     }
     const explanations = r.explanations.map(({ authorId, kind, text }) => ({ authorId, kind, text }))
-    this.lastResult = { id: ++this.resultSeq, cancelled, entries, hamyId: this.hamyId, explanations }
+    this.lastResult = { id: ++this.resultSeq, cancelled, entries, hamyId: this.hamyId, word: r.word, explanations }
   }
 
   // ---- Views ----

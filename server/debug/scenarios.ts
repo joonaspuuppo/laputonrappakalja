@@ -27,6 +27,7 @@ const FAKES = [
   "Kammottava rumilus henkilöksi",
   "Korviahuumaava meteli",
 ]
+const WORDS = ["Huppuveto", "Akalaatti", "Rämäkkä", "Krookus"]
 const CORRECT = ["Alentava nimitys laivaston matruuseille", "Tilavuusmitta Unkarissa", "Korviahuumaava meteli", "Vanha nimitys sahramille"]
 
 /** Drives a room through the game with real actions. */
@@ -64,9 +65,11 @@ class Table {
   }
 
   /** Starts a round and submits explanations for all but `missing` explainers. */
-  write(missing = 0) {
+  /** Starts a round. Most hämys share the word, so scenarios do too unless `word` is false. */
+  write(missing = 0, word = true) {
     this.round++
     this.do(this.hamy, { type: "startRound" })
+    if (word) this.do(this.hamy, { type: "setWord", word: WORDS[this.round % WORDS.length] })
     const others = this.others()
     others.slice(0, others.length - missing).forEach((id, i) => {
       this.do(id, { type: "submit", text: FAKES[(this.round * 3 + i) % FAKES.length] })
@@ -160,7 +163,7 @@ const SCENARIOS: Scenario[] = [
   {
     id: "writing-hamy",
     title: "Writing (hämy)",
-    description: "Early game, 2 of 4 explanations in.",
+    description: "Early game, word shared, 2 of 4 explanations in.",
     build: (store) => {
       const t = new Table(store).playRounds(1).write(2)
       return t.done(t.hamy)
@@ -169,19 +172,18 @@ const SCENARIOS: Scenario[] = [
   {
     id: "writing-explainer",
     title: "Writing (explainer)",
-    description: "Early game, you haven't submitted yet.",
+    description: "Early game, word shared, you haven't submitted yet.",
     build: (store) => {
       const t = new Table(store).playRounds(1).write(1)
       return t.done(t.nonSubmitter())
     },
   },
   {
-    id: "writing-word",
-    title: "Writing (word shared)",
-    description: "Hämy has shared the word, no correct answer yet. You haven't submitted.",
+    id: "writing-no-word",
+    title: "Writing (no word shared)",
+    description: "Hämy didn't share the word. You haven't submitted yet.",
     build: (store) => {
-      const t = new Table(store).playRounds(1).write(1)
-      t.room.apply(t.hamy, { type: "setWord", word: "Huppuveto" })
+      const t = new Table(store).playRounds(1).write(1, false)
       return t.done(t.nonSubmitter())
     },
   },

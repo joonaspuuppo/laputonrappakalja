@@ -57,6 +57,8 @@ export interface RoundResultView {
   entries: ScoreEntry[]
   /** The hämy of the finished round. */
   hamyId: string
+  /** The word, if the hämy shared it. */
+  word: string | null
   /** Everything written this round, shown to all once the round is over. */
   explanations: { authorId: string; kind: ExplanationKind; text: string }[]
 }

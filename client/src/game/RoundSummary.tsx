@@ -24,6 +24,11 @@ export default function RoundSummary({ view, result, onDismiss }: { view: RoomVi
               </span>
             </span>
             <span className="summary-reasons muted small">{e.reasons.map((r) => describeReason(r, (id) => nameOf(view, id))).join(", ")}</span>
+            {e.playerId === result.hamyId && result.word !== null && (
+              <span className="summary-explanation small">
+                <span className="summary-explanation-label">Selitettävä sana:</span> {result.word}
+              </span>
+            )}
             {result.explanations
               .filter((x) => x.authorId === e.playerId)
               .map((x) => (
