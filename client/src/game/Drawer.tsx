@@ -3,7 +3,7 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities"
 import { useEffect, useState } from "react"
 import QRCode from "qrcode"
-import type { PlayerView, RoomView } from "../../../shared/protocol"
+import type { PlayerView, RoomSettings, RoomView } from "../../../shared/protocol"
 import { useConfirm } from "../components/ConfirmDialog"
 import Rules from "../components/Rules"
 import SettingsForm from "../components/SettingsForm"
@@ -69,7 +69,7 @@ export default function Drawer({ view, open, onClose, onLeave }: Props) {
           </DrawerSection>
           <DrawerSection title="Asetukset" open={section === "settings"} onToggle={() => toggle("settings")}>
             <p className="muted small">Muutokset tulevat voimaan seuraavalla kierroksella.</p>
-            <SettingsForm settings={view.settings} onChange={(settings) => act({ type: "updateSettings", settings })} />
+            <RoomSettingsEditor settings={view.settings} />
           </DrawerSection>
           <DrawerSection title="Säännöt" open={section === "rules"} onToggle={() => toggle("rules")}>
             <Rules settings={view.settings} />
@@ -129,6 +129,43 @@ export default function Drawer({ view, open, onClose, onLeave }: Props) {
         </div>
       </aside>
     </>
+  )
+}
+
+/** Edits a draft of the room settings; nothing changes for others until the player confirms. */
+function RoomSettingsEditor({ settings }: { settings: RoomSettings }) {
+  const act = useAction()
+  const [draft, setDraft] = useState(settings)
+  const serverKey = JSON.stringify(settings)
+  // Start over from the server's settings whenever they change (saved here or by someone else).
+  useEffect(() => setDraft(JSON.parse(serverKey)), [serverKey])
+  const changed = JSON.stringify(draft) !== serverKey
+
+  return (
+    <div className="stack-small">
+      <SettingsForm settings={draft} onChange={(change) => setDraft({ ...draft, ...change })} />
+      {changed && (
+        <div className="settings-actions">
+          <button className="btn btn-secondary btn-small" onClick={() => setDraft(settings)}>
+            Peru
+          </button>
+          <button
+            className="btn btn-primary btn-small"
+            onClick={() =>
+              act(
+                { type: "updateSettings", settings: draft },
+                {
+                  message: "Muutetaanko asetuksia kaikille pelaajille? Muutokset tulevat voimaan seuraavalla kierroksella.",
+                  confirmLabel: "Muuta asetuksia",
+                },
+              )
+            }
+          >
+            Tallenna asetukset
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
 

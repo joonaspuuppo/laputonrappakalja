@@ -23,12 +23,17 @@ export default function SettingsForm({ settings, onChange }: Props) {
   const [target, setTarget] = useState(settings.pointsToWin?.toString() ?? "")
   useEffect(() => setTarget(settings.pointsToWin?.toString() ?? ""), [settings.pointsToWin])
 
-  const commitTarget = () => {
-    const n = parseInt(target, 10)
-    const value = Number.isFinite(n) && n >= 1 ? Math.min(n, LIMITS.pointsToWinMax) : null
-    setTarget(value?.toString() ?? "")
+  const parseTarget = (text: string) => {
+    const n = parseInt(text, 10)
+    return Number.isFinite(n) && n >= 1 ? Math.min(n, LIMITS.pointsToWinMax) : null
+  }
+  // Report the value while typing, so a save button can appear right away; tidy the text on blur.
+  const changeTarget = (text: string) => {
+    setTarget(text)
+    const value = parseTarget(text)
     if (value !== settings.pointsToWin) onChange({ pointsToWin: value })
   }
+  const commitTarget = () => setTarget(parseTarget(target)?.toString() ?? "")
 
   return (
     <div className="settings">
@@ -52,7 +57,7 @@ export default function SettingsForm({ settings, onChange }: Props) {
             max={LIMITS.pointsToWinMax}
             value={target}
             placeholder="–"
-            onChange={(e) => setTarget(e.target.value)}
+            onChange={(e) => changeTarget(e.target.value)}
             onBlur={commitTarget}
             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), commitTarget())}
           />
