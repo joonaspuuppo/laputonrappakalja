@@ -250,3 +250,10 @@ Everything that isn't part of the round itself lives in one drawer, opened from 
 ## Ideas for later
 
 - **Post-game summary:** an expanded game over screen with the final score, the best-scoring explanations and similar highlights.
+- **Built-in word list:** play without the physical cards, using [server/words.json](../server/words.json) (the list exists but isn't connected to the game yet).
+  - Opt-in: a setting when creating a new game, off by default. The game still uses the cards by default.
+  - When it's on, the hämy's word and correct explanation inputs are filled in automatically. They stay editable, and nothing is submitted until the hämy does it.
+  - Show attribution in the app: the words and explanations come from Wikisanakirja (CC BY-SA 4.0) and have been selected and partly shortened.
+  - Clean up the list first: remove words that are too easy (such as *sankko*, *karjeta*, *ristetä*, *visu*), fix wrong `era` labels (such as *telso*, *syteä*, *teljo*, *niverä*), and simplify explanations that are hard to read aloud (such as *guiro*, *lejeerinki*).
+- **Marking words as too easy:** let players mark a word they consider too easy, so the marked words can be reviewed later and possibly cut from the list. Rooms are only kept in memory, so the marks need some form of lasting storage.
+- **New name for the game:** consider renaming the app to avoid rights issues, since the word list makes it playable without buying the physical game. The name could still be reminiscent of Rappakalja, for example something beer-related.
