@@ -712,7 +712,8 @@ textarea {
   grid-template-columns: 1fr auto;
   grid-template-areas:
     "name points"
-    "reasons points";
+    "reasons points"
+    "explanation points";
   column-gap: 12px;
   padding: 6px 0;
   border-bottom: 1px solid var(--surface-2);
@@ -729,6 +730,14 @@ textarea {
 }
 .summary-reasons {
   grid-area: reasons;
+}
+.summary-explanation {
+  grid-column: 1;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.summary-explanation-label {
+  font-weight: 600;
 }
 .summary-points {
   grid-area: points;

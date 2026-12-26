@@ -9,6 +9,7 @@ import { HamyChecking, HamyGuessing, HamyIdle, HamyReading, HamyScoring, HamyWri
 import { ExplainerWriting, Waiting } from "./PlayerScreens"
 import PointsOverlay from "./PointsOverlay"
 import RoundSummary from "./RoundSummary"
+import { nameOf } from "./util"
 
 interface Props {
   view: RoomView
@@ -87,7 +88,7 @@ export default function Game({ view, connected, justCreated, onLeave }: Props) {
         <PhaseContent view={view} isHamy={isHamy} scoring={scoring} />
       </main>
 
-      {overlay && <PointsOverlay key={overlay.key} entry={overlay.entry} onDone={() => setOverlay(null)} />}
+      {overlay && <PointsOverlay key={overlay.key} entry={overlay.entry} name={(id) => nameOf(view, id)} onDone={() => setOverlay(null)} />}
       <Drawer view={view} open={drawerOpen} onClose={() => setDrawerOpen(false)} onLeave={onLeave} />
     </div>
   )

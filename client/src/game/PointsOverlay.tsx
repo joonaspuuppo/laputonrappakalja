@@ -3,7 +3,7 @@ import { describeReason, type ScoreEntry } from "../../../shared/scoring"
 import { celebrate } from "./celebrate"
 
 /** The personal "+3" animation shown when the hämy confirms points. */
-export default function PointsOverlay({ entry, onDone }: { entry: ScoreEntry; onDone: () => void }) {
+export default function PointsOverlay({ entry, name, onDone }: { entry: ScoreEntry; name: (playerId: string) => string; onDone: () => void }) {
   const scored = entry.points > 0
   const done = useRef(onDone)
   done.current = onDone
@@ -20,7 +20,7 @@ export default function PointsOverlay({ entry, onDone }: { entry: ScoreEntry; on
       {scored ? (
         <div className="points-pop">
           <div className="points-value">+{entry.points}</div>
-          <div className="points-reasons">{entry.reasons.map(describeReason).join(", ")}</div>
+          <div className="points-reasons">{entry.reasons.map((r) => describeReason(r, name)).join(", ")}</div>
         </div>
       ) : (
         <div className="points-pop points-zero">

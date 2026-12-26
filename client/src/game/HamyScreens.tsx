@@ -360,7 +360,7 @@ export function HamyScoring({ view }: { view: RoomView }) {
                   {entry.playerId === view.hamyId && <span className="badge badge-hamy small">Hämy</span>}
                 </span>
                 <span className="muted small">
-                  {reasons.length ? reasons.map(describeReason).join(", ") : "ei pisteitä"}
+                  {reasons.length ? reasons.map((r) => describeReason(r, (id) => nameOf(view, id))).join(", ") : "ei pisteitä"}
                   {adjustment !== 0 && `, korjaus ${adjustment > 0 ? "+" : "−"}${Math.abs(adjustment)}`}
                 </span>
               </div>

@@ -332,7 +332,7 @@ export class Room {
         }
         if (r.correctWriterIds.size > 0) {
           const entries = scoreCancelledRound(this.resultPlayerIds(), [...r.correctWriterIds])
-          this.applyResult(entries, true)
+          this.applyResult(entries, true, r)
         }
         const reason = action.reason === "duplicates" ? "samanlaisten selitysten takia" : "useamman oikean vastauksen takia"
         this.startRound()
@@ -408,7 +408,7 @@ export class Room {
       case "confirmScores": {
         requirePhase("scoring")
         requireHamy()
-        this.applyResult(this.computeScores(round()), false)
+        this.applyResult(this.computeScores(round()), false, round())
         const target = this.settings.pointsToWin
         if (this.settings.scoring && target !== null && (this.announcedTarget === null || target > this.announcedTarget)) {
           const reached = this.activePlayers().filter((p) => p.score >= target)
@@ -559,12 +559,13 @@ export class Room {
     })
   }
 
-  private applyResult(entries: ScoreEntry[], cancelled: boolean) {
+  private applyResult(entries: ScoreEntry[], cancelled: boolean, r: Round) {
     for (const e of entries) {
       const p = this.player(e.playerId)
       if (p) p.score += e.points
     }
-    this.lastResult = { id: ++this.resultSeq, cancelled, entries }
+    const explanations = r.explanations.map(({ authorId, kind, text }) => ({ authorId, kind, text }))
+    this.lastResult = { id: ++this.resultSeq, cancelled, entries, hamyId: this.hamyId, explanations }
   }
 
   // ---- Views ----

@@ -12,7 +12,7 @@ export interface ScoringExplanation {
 export type Reason =
   | { type: "wroteCorrect" }
   | { type: "guessedCorrect" }
-  | { type: "fooled"; count: number }
+  | { type: "fooled"; count: number; guesserIds: string[] }
   | { type: "hamyBonus" }
   | { type: "funniest" }
   | { type: "adjustment"; amount: number }
@@ -73,7 +73,7 @@ export function scoreRound(input: RoundScoreInput): ScoreEntry[] {
   for (const id of input.correctWriterIds) tally.add(id, 2, { type: "wroteCorrect" })
 
   let anyCorrectGuess = false
-  const fooled = new Map<string, number>()
+  const fooled = new Map<string, string[]>()
   for (const [guesserId, explanationId] of Object.entries(input.guesses)) {
     if (guesserId === input.hamyId || correctWriters.has(guesserId)) continue
     const explanation = byId.get(explanationId)
@@ -83,10 +83,12 @@ export function scoreRound(input: RoundScoreInput): ScoreEntry[] {
       tally.add(guesserId, 1, { type: "guessedCorrect" })
     } else if (explanation.authorId !== guesserId) {
       // Picking your own explanation is allowed as a bluff but earns nothing.
-      fooled.set(explanation.authorId, (fooled.get(explanation.authorId) ?? 0) + 1)
+      fooled.set(explanation.authorId, [...(fooled.get(explanation.authorId) ?? []), guesserId])
     }
   }
-  for (const [authorId, count] of fooled) tally.add(authorId, count, { type: "fooled", count })
+  for (const [authorId, guesserIds] of fooled) {
+    tally.add(authorId, guesserIds.length, { type: "fooled", count: guesserIds.length, guesserIds })
+  }
 
   if (correctWriters.size === 0 && !anyCorrectGuess) {
     tally.add(input.hamyId, 2, { type: "hamyBonus" })
@@ -113,15 +115,20 @@ export function scoreCancelledRound(playerIds: string[], correctWriterIds: strin
   return tally.result()
 }
 
-/** Finnish description of a reason, for result summaries. */
-export function describeReason(reason: Reason): string {
+/** "A", "A ja B", "A, B ja C" */
+function listNames(names: string[]): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ja ${names[names.length - 1]}`
+}
+
+/** Finnish description of a reason, for result summaries. `name` turns a player id into a display name. */
+export function describeReason(reason: Reason, name: (playerId: string) => string): string {
   switch (reason.type) {
     case "wroteCorrect":
       return "oikea vastaus lapulla +2"
     case "guessedCorrect":
       return "arvasi oikein +1"
     case "fooled":
-      return reason.count === 1 ? "1 uskoi selitykseen +1" : `${reason.count} uskoi selitykseen +${reason.count}`
+      return `${listNames(reason.guesserIds.map(name))} ${reason.count === 1 ? "uskoi" : "uskoivat"} selitykseen +${reason.count}`
     case "hamyBonus":
       return "kukaan ei arvannut oikein +2"
     case "funniest":

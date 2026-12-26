@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { scoreCancelledRound, scoreRound, type ScoreEntry, type ScoringExplanation } from "./scoring"
+import { describeReason, scoreCancelledRound, scoreRound, type ScoreEntry, type ScoringExplanation } from "./scoring"
 
 const players = ["H", "A", "B", "C", "D"]
 
@@ -103,6 +103,14 @@ describe("scoreRound: settings and adjustments", () => {
       guesses: { B: "e-A", C: "e-A" },
     })
     expect(h.reasons).toEqual([{ type: "hamyBonus" }])
-    expect(a.reasons).toEqual([{ type: "fooled", count: 2 }])
+    expect(a.reasons).toEqual([{ type: "fooled", count: 2, guesserIds: ["B", "C"] }])
+  })
+
+  it("names the fooled players", () => {
+    const name = (id: string) => ({ A: "Aino", B: "Bertta", C: "Eero" })[id] ?? id
+    const fooled = (ids: string[]) => describeReason({ type: "fooled", count: ids.length, guesserIds: ids }, name)
+    expect(fooled(["A"])).toBe("Aino uskoi selitykseen +1")
+    expect(fooled(["A", "B"])).toBe("Aino ja Bertta uskoivat selitykseen +2")
+    expect(fooled(["A", "B", "C"])).toBe("Aino, Bertta ja Eero uskoivat selitykseen +3")
   })
 })

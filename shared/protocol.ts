@@ -54,6 +54,10 @@ export interface RoundResultView {
   id: number
   cancelled: boolean
   entries: ScoreEntry[]
+  /** The hämy of the finished round. */
+  hamyId: string
+  /** Everything written this round, shown to all once the round is over. */
+  explanations: { authorId: string; kind: ExplanationKind; text: string }[]
 }
 
 /** Round details only the hämy receives. */
