@@ -176,6 +176,16 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
+    id: "writing-word",
+    title: "Writing (word shared)",
+    description: "Hämy has shared the word, no correct answer yet. You haven't submitted.",
+    build: (store) => {
+      const t = new Table(store).playRounds(1).write(1)
+      t.room.apply(t.hamy, { type: "setWord", word: "Huppuveto" })
+      return t.done(t.nonSubmitter())
+    },
+  },
+  {
     id: "checking",
     title: "Checking",
     description: "Hämy's own explanation on, nothing marked yet.",

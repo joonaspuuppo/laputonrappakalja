@@ -24,9 +24,17 @@ export function ExplainerWriting({ view }: { view: RoomView }) {
     }
   }
 
+  const word = view.word !== null && (
+    <div className="word-card">
+      <div className="roll-label">Selitettävä sana</div>
+      <div className="word-card-text">{view.word}</div>
+    </div>
+  )
+
   if (!editing && view.mySubmission !== null) {
     return (
       <section className="panel stack">
+        {word}
         <h2>Selityksesi on lähetetty ✓</h2>
         <blockquote className="my-explanation">{view.mySubmission}</blockquote>
         <p className="muted small">Voit muokata selitystä, kunnes hämy sulkee selitykset.</p>
@@ -45,8 +53,11 @@ export function ExplainerWriting({ view }: { view: RoomView }) {
 
   return (
     <section className="panel stack">
+      {word}
       <h2>Kirjoita selityksesi</h2>
-      <p className="muted">Hämy {nameOf(view, view.hamyId)} lukee sanan ääneen. Keksi uskottava selitys, tai kirjoita oikea, jos tiedät sen!</p>
+      <p className="muted">
+        {view.word === null && `Hämy ${nameOf(view, view.hamyId)} lukee sanan ääneen. `}Keksi uskottava selitys, tai kirjoita oikea, jos tiedät sen!
+      </p>
       <form className="stack" onSubmit={submit}>
         <textarea
           className="input"

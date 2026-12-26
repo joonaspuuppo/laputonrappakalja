@@ -82,6 +82,21 @@ describe("Room", () => {
     expect(v.lastResult?.cancelled).toBe(true)
   })
 
+  it("lets the hämy share the word with everyone before the correct explanation", () => {
+    const { room, ids } = setup(["H", "A", "B"])
+    room.apply(ids.H, { type: "startRound" })
+    expect(room.view(ids.A).word).toBeNull()
+    expect(() => room.apply(ids.A, { type: "setWord", word: "rappakalja" })).toThrow(GameError)
+    room.apply(ids.H, { type: "setWord", word: "  rappakalja " })
+    expect(room.view(ids.A).word).toBe("rappakalja")
+    expect(room.view(ids.B).word).toBe("rappakalja")
+    room.apply(ids.H, { type: "setWord", word: "" })
+    expect(room.view(ids.A).word).toBeNull()
+    room.apply(ids.H, { type: "setWord", word: "laputon" })
+    room.apply(ids.H, { type: "reroll" })
+    expect(room.view(ids.A).word).toBeNull()
+  })
+
   it("requires the hämy to save the correct explanation before closing, and allows editing it", () => {
     const { room, ids } = setup(["H", "A"])
     room.apply(ids.H, { type: "startRound" })

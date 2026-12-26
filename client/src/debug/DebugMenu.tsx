@@ -1,7 +1,7 @@
 // Dev-only debug menu. Loaded lazily and only when import.meta.env.DEV is true,
 // so none of this ends up in the production bundle.
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { DebugScenarioInfo, RoomView } from "../../../shared/protocol"
 import { useToast } from "../components/Toasts"
 import { request } from "../socket"
@@ -20,6 +20,17 @@ interface Props {
 export default function DebugMenu({ view, onLoaded, onSwitch }: Props) {
   const toast = useToast()
   const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+
+  // Close when tapping anywhere outside the menu and its toggle.
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener("pointerdown", onDown)
+    return () => document.removeEventListener("pointerdown", onDown)
+  }, [open])
   const [scenarios, setScenarios] = useState<DebugScenarioInfo[] | null>(null)
 
   useEffect(() => {
@@ -69,7 +80,7 @@ export default function DebugMenu({ view, onLoaded, onSwitch }: Props) {
   }
 
   return (
-    <>
+    <div ref={root}>
       <button className="debug-toggle" onClick={() => setOpen(!open)} aria-label="Debug menu" title="Debug menu (dev only)">
         🐞
       </button>
@@ -126,6 +137,6 @@ export default function DebugMenu({ view, onLoaded, onSwitch }: Props) {
           </section>
         </div>
       )}
-    </>
+    </div>
   )
 }

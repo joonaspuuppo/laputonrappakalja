@@ -32,6 +32,7 @@ interface Player {
 interface Round {
   settings: RoomSettings
   roll: Roll
+  word: string | null
   submissions: Map<string, string>
   correctText: string | null
   hamyFakeText: string | null
@@ -271,7 +272,19 @@ export class Room {
         requirePhase("writing")
         requireHamy()
         round().roll = ROLLS[randomInt(ROLLS.length)]
+        // A new number means a different word on the card.
+        round().word = null
         return {}
+
+      case "setWord": {
+        requirePhase("writing")
+        requireHamy()
+        if (typeof action.word !== "string") throw new GameError("Virheellinen sana.")
+        const word = action.word.trim()
+        if (word.length > LIMITS.wordLength) throw new GameError(`Sana saa olla enintään ${LIMITS.wordLength} merkkiä.`)
+        round().word = word || null
+        return {}
+      }
 
       case "submit": {
         requirePhase("writing")
@@ -510,6 +523,7 @@ export class Room {
     this.round = {
       settings: { ...this.settings },
       roll: ROLLS[randomInt(ROLLS.length)],
+      word: null,
       submissions: new Map(),
       correctText: null,
       hamyFakeText: null,
@@ -614,6 +628,7 @@ export class Room {
       roundId: this.roundSeq,
       hamyId: this.hamyId,
       hamyAway: this.hamyAway(),
+      word: r?.word ?? null,
       mySubmission: r?.submissions.get(playerId) ?? null,
       iAmCorrectWriter: r?.correctWriterIds.has(playerId) ?? false,
       hamy,

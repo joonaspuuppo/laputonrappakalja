@@ -21,7 +21,7 @@ A web app that makes playing Rappakalja more convenient for friends and family: 
 ## Round flow
 
 1. **Start.** The hämy starts the round. The app automatically rolls a **number: 1–5, or "?"**, each at a 1-in-6 chance. The number picks which word on the card is used, and "?" means the hämy chooses freely. The hämy can re-roll. **Only the hämy sees the number.**
-2. **Writing.** Explainers submit their explanation and can edit it until the hämy closes submissions. The hämy saves the correct explanation the same way, plus their own fake one if that room setting is on, and can edit them until closing. Submissions can only be closed once the correct explanation is saved. The hämy sees how many players have submitted (for example "4/5"), but not the contents yet.
+2. **Writing.** The hämy can optionally type in the word and share it right away, before writing the correct explanation. Explainers then see the word on their writing screen; without it their screen just asks them to listen. Re-rolling the number clears a shared word. Explainers submit their explanation and can edit it until the hämy closes submissions. The hämy saves the correct explanation the same way, plus their own fake one if that room setting is on, and can edit them until closing. Submissions can only be closed once the correct explanation is saved. The hämy sees how many players have submitted (for example "4/5"), but not the contents yet.
 3. **Checking.** The hämy sees all explanations with their authors and marks:
    - any **correct or almost-correct** explanations. The rules tell the hämy to be generous.
    - any **identical fake explanations**.

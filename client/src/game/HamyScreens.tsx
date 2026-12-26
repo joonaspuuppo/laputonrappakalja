@@ -24,6 +24,70 @@ export function HamyIdle() {
   )
 }
 
+/** Optional: the hämy shares the word so explainers can start before the correct explanation is written. */
+function HamyWord({ view }: { view: RoomView }) {
+  const act = useAction()
+  const [editing, setEditing] = useState(view.word === null)
+  const [word, setWord] = useState(view.word ?? "")
+  const [busy, setBusy] = useState(false)
+  // A re-roll clears the word on the server; go back to the input.
+  const [seen, setSeen] = useState(view.word)
+  if (seen !== view.word) {
+    setSeen(view.word)
+    if (view.word === null) {
+      setEditing(true)
+      setWord("")
+    }
+  }
+
+  const share = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    const ok = await act({ type: "setWord", word })
+    setBusy(false)
+    if (ok && word.trim()) setEditing(false)
+  }
+
+  if (!editing && view.word !== null) {
+    return (
+      <div className="shared-word">
+        <div>
+          <div className="roll-label">Sana näkyy selittäjille</div>
+          <div className="shared-word-text">{view.word}</div>
+        </div>
+        <button
+          className="btn btn-secondary btn-small"
+          onClick={() => {
+            setWord(view.word ?? "")
+            setEditing(true)
+          }}
+        >
+          Muokkaa
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <form className="stack-small" onSubmit={share}>
+      <label className="field">
+        <span>Sana</span>
+        <input className="input" value={word} maxLength={LIMITS.wordLength} onChange={(e) => setWord(e.target.value)} autoComplete="off" />
+      </label>
+      <div className="row word-actions">
+        {view.word !== null && (
+          <button type="button" className="link-button" onClick={() => setEditing(false)}>
+            Peruuta
+          </button>
+        )}
+        <button className="btn btn-secondary" type="submit" disabled={busy || (!word.trim() && view.word === null)}>
+          {view.word !== null && !word.trim() ? "Poista sana" : "Näytä selittäjille"}
+        </button>
+      </div>
+    </form>
+  )
+}
+
 export function HamyWriting({ view }: { view: RoomView }) {
   const act = useAction()
   const toast = useToast()
@@ -75,6 +139,8 @@ export function HamyWriting({ view }: { view: RoomView }) {
         </button>
       </div>
       {h.roll === "?" && <p className="muted">Kysymysmerkki: valitse kortista vapaasti mikä tahansa sana.</p>}
+
+      <HamyWord view={view} />
 
       {saved && !editing ? (
         <div className="stack-small">

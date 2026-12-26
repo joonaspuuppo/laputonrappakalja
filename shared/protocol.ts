@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS: RoomSettings = {
 export const LIMITS = {
   nameLength: 20,
   explanationLength: 300,
+  wordLength: 60,
   pointsToWinMax: 999,
 }
 
@@ -93,6 +94,8 @@ export interface RoomView {
   hamyId: string
   /** The hämy is disconnected or gone, so anyone may act on their behalf. */
   hamyAway: boolean
+  /** The word being explained, if the hämy typed it in. Shown to everyone. */
+  word: string | null
   mySubmission: string | null
   iAmCorrectWriter: boolean
   hamy: HamyRoundView | null
@@ -103,6 +106,8 @@ export interface RoomView {
 export type Action =
   | { type: "startRound" }
   | { type: "reroll" }
+  /** Hämy shares the word with the explainers; an empty word removes it. */
+  | { type: "setWord"; word: string }
   | { type: "submit"; text: string }
   | { type: "submitHamy"; correctText: string; hamyFakeText: string }
   | { type: "closeSubmissions" }
